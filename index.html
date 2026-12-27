@@ -371,8 +371,18 @@ body.handopen #toast{bottom:calc(var(--ch) * var(--hs) + 60px + env(safe-area-in
 #pin .card{pointer-events:auto}
 .lens .flip{box-shadow:0 0 0 1.5px rgba(232,222,198,.85), var(--shade)}
 #pin .flip{box-shadow:0 0 0 2.5px var(--brass), var(--shade)}
-.lens.grow{animation:lensin .13s ease-out}
-@keyframes lensin{from{scale:var(--from,.8);opacity:.4}to{scale:1;opacity:1}}
+/* ---------- right-click menu (mouse only) ---------- */
+#menu{
+  position:fixed;left:0;top:0;z-index:90;min-width:184px;padding:6px;outline:none;
+  background:#23282D;border:1px solid var(--brass-dim);border-radius:10px;box-shadow:0 14px 36px rgba(0,0,0,.55);
+}
+#menu[hidden]{display:none}
+#menu button{
+  display:flex;align-items:center;gap:11px;width:100%;padding:8px 14px 8px 10px;border-radius:6px;text-align:left;
+  font-family:var(--fy);font-size:16px;line-height:1.25;color:#E4DED1;white-space:nowrap;
+}
+#menu button:hover,#menu button:focus{background:#3A4148;color:#F6E7C6;outline:none}
+#menu svg{width:19px;height:19px;flex:0 0 auto;color:var(--brass)}
 .lbtn{
   position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;pointer-events:auto;z-index:2;
   display:flex;align-items:center;justify-content:center;color:#F0E4CC;
@@ -471,6 +481,26 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   .zbtn.zx{width:44px;height:44px}
 }
 @media (max-width:350px){.zbtn i{display:none}}
+
+/* With a mouse, on a full-size window, the open card is as tall as the window allows and everything on it grows in step. */
+@media (hover:hover) and (pointer:fine) and (min-width:700px) and (min-height:600px){
+  #zoom .card{--zw:min(720px, 92vw, calc((100vh - 32px) * .697));--u:calc(var(--zw) / 390);width:var(--zw)}
+  #zoom .face{padding:calc(20*var(--u)) calc(22*var(--u)) calc(16*var(--u))}
+  #zoom .front::after,#zoom .back::after{inset:calc(9*var(--u))}
+  .zhead{margin-bottom:calc(15*var(--u))}
+  #zoom .pips{gap:calc(8*var(--u))}
+  #zoom .pip{flex-basis:calc(48*var(--u));width:calc(48*var(--u))}
+  #zoom .ctitle{font-size:calc(26*var(--u));margin-bottom:calc(11*var(--u))}
+  #zoom .trule{margin-bottom:calc(13*var(--u))}
+  #zoom .clesson{font-size:calc(17*var(--u))}
+  #zoom .bbody{font-size:calc(14.5*var(--u))}
+  #zoom .blabel{font-size:calc(10.5*var(--u));margin-bottom:calc(8*var(--u))}
+  #zoom .cardnum{font-size:calc(11.5*var(--u))}
+  .zbtn{height:44px;border-radius:22px;padding:0 17px}
+  .zbtn span{font-size:18px}
+  .zbtn.zx{width:46px;height:46px}
+  .zctl{gap:9px}
+}
 
 /* First-visit help, touch screens only. */
 #tips{
@@ -593,6 +623,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 </div>
 <div id="hov" class="lens" aria-hidden="true" hidden></div>
 <div id="pin" class="lens" role="group" aria-label="Selected card" hidden></div>
+<div id="menu" role="menu" tabindex="-1" hidden></div>
 <div id="carry" aria-hidden="true"><div></div></div>
 
 <div class="veil" id="zoom" hidden></div>
@@ -611,7 +642,7 @@ const I = {
   treasure:'<path d="M8.3 5.3h7.4l5.6 5L12 18.6 2.7 10.3l5.6-5Z"/><path d="M2.7 10.3h18.6M10.2 10.3 12 18.6l1.8-8.3M8.3 5.3l1.9 5M15.7 5.3l-1.9 5"/>',
   leverage:'<path d="M2.6 17.9 21.4 10.1"/><path d="M15.6 12.3 10.4 21h10.4Z"/><path d="M5 3.2v10.6M1.7 10.3 5 13.9 8.3 10.3"/>',
   tools:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
-  message:'<path d="M4.1 9.4v4.5l10.5 4.6V4.8L4.1 9.4Z"/><path d="M6.9 14.6v3a1.9 1.9 0 0 0 3.8 0v-1.7"/><path d="M17.7 8.5a4.6 4.6 0 0 1 0 6.6"/>',
+  message:'<path d="M4.1 9.4v4.5l10.5 4.6V4.8L4.1 9.4Z"/><path d="M6.9 15.13v2.7a1.9 1.9 0 0 0 3.8 0v-1.04"/><path d="M17.7 8.5a4.6 4.6 0 0 1 0 6.6"/>',
   testimony:'<path d="M20.4 11.9c0 3.8-3.7 6.9-8.3 6.9-1 0-2-.15-2.9-.42L4.2 20.4l1.5-3.4a6.4 6.4 0 0 1-2-4.6c0-3.8 3.7-6.9 8.4-6.9s8.3 3.1 8.3 6.9Z"/><circle cx="8.3" cy="11.9" r=".95" fill="currentColor" stroke="none"/><circle cx="12" cy="11.9" r=".95" fill="currentColor" stroke="none"/><circle cx="15.7" cy="11.9" r=".95" fill="currentColor" stroke="none"/>'
 };
 const FIT = {
@@ -1399,10 +1430,11 @@ const mouse = matchMedia('(hover:hover) and (pointer:fine)');
 let over = null, overT = 0;
 const LENS_BTN = {
   close:['Close', '<path d="M6 6l12 12M18 6 6 18"/>'],
-  flip:['Turn over', '<path d="M12 3v18" stroke-dasharray="2.6 2.6"/><path d="M8.5 7 3 17h5.5zM15.5 7 21 17h-5.5z"/>'],
-  rotate:['Turn 90\u00B0', '<rect x="3.5" y="11" width="9.5" height="9.5" rx="1.6"/><path d="M8.5 6.5h5.5a4.5 4.5 0 0 1 4.5 4.5v4M15.3 12l3.2 3.2 3.2-3.2"/>'],
-  deck:['Back to the deck', '<path d="M12 2.5v8M8.7 7.4 12 10.7l3.3-3.3"/><path d="M3.5 13 12 17.4 20.5 13M3.5 17 12 21.4 20.5 17"/>']
+  flip:['Turn over', '<path d="M9 4H6.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2H9M15 4h2.5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H15M12 2.5v19"/>'],
+  rotate:['Turn 90\u00B0', '<path d="M3.5 17.5C4.3 11.2 7.6 7.5 12 7.5c3.9 0 6.9 2.9 8 7.8M21.8 10.2l-1.7 5.6-5.4-2.2"/>'],
+  deck:['Back to the deck', '<path d="M12 3 20.5 7.6 12 12.2 3.5 7.6ZM3.5 12.2 12 16.8l8.5-4.6M3.5 16.8 12 21.4l8.5-4.6"/>']
 };
+function symbol(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
 function lensCard(box, c){
   if(box.dataset.id !== c.id){
     box.dataset.id = c.id;
@@ -1413,7 +1445,7 @@ function lensCard(box, c){
       for(const a in LENS_BTN){
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'lbtn'; b.dataset.act = a; b.title = LENS_BTN[a][0]; b.setAttribute('aria-label', LENS_BTN[a][0]);
-        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LENS_BTN[a][1] + '</svg>';
+        b.innerHTML = symbol(LENS_BTN[a][1]);
         box.appendChild(b);
       }
     }
@@ -1440,7 +1472,6 @@ function showLens(box, id){
     const p = $('#pin').getBoundingClientRect(), g = 22;
     if(x < p.right + g && x + bw > p.left - g && y < p.bottom + g && y + bh > p.top - g){ box.hidden = true; return; }
   }
-  const fresh = box.hidden || box.dataset.id !== id, was = $('#hov');
   const k = lensCard(box, c);
   paint(k, c); k.classList.remove('picked','muted');
   const n = el.querySelector('.pilecount');
@@ -1455,14 +1486,9 @@ function showLens(box, id){
   }
   box.hidden = false;
   fitText([[k, 'lens' + Math.round(w)]]);
-  if(fresh){
-    box.style.setProperty('--from', clamp(own/w, .3, 1).toFixed(2));
-    box.classList.remove('grow');
-    if(box.id === 'hov' || was.hidden || was.dataset.id !== id){ void box.offsetWidth; box.classList.add('grow'); }
-  }
 }
 document.addEventListener('pointerover', e=>{
-  if(!mouse.matches || e.pointerType === 'touch' || drag) return;
+  if(!mouse.matches || e.pointerType === 'touch' || drag || !$('#menu').hidden) return;
   const q = e.target.closest && !e.target.closest('.pilecount') && e.target.closest('#felt .card,#hand .card'), id = q ? q.dataset.id : null;
   clearTimeout(overT);
   if(id === over) return;
@@ -1472,15 +1498,75 @@ document.addEventListener('pointerover', e=>{
 document.documentElement.addEventListener('pointerleave', ()=>{ clearTimeout(overT); if(over){ over = null; syncLens(); } });
 $('#hand').addEventListener('transitionend', e=>{ if(e.propertyName === 'transform' && (over || selected)) syncLens(); });
 $('#pin').addEventListener('click', e=>{
-  const b = e.target.closest('.lbtn'), id = selected; if(!b || !id) return;
-  const act = b.dataset.act;
+  const b = e.target.closest('.lbtn'); if(b && selected) cardAct(b.dataset.act, selected);
+});
+function cardAct(act, id){
+  if(!cards.has(id)) return;
   if(act === 'close') select(null);
+  else if(act === 'open') openZoom(id);
   else if(act === 'flip') flip(id);
   else if(act === 'rotate'){ if(cards.get(id).zone === 'hand') toast('Put the card on the table to turn it sideways.'); else rotate(id); }
-  else if(act === 'deck'){ const c = cards.get(id); selected = null; toDeck(c); sfxClack(1.1); render(); queueLayout(); }
-});
+  else if(act === 'deck'){ selected = null; toDeck(cards.get(id)); sfxClack(1.1); render(); queueLayout(); }
+}
 $('#pin').addEventListener('keydown', e=>{ if(e.target.closest('.lbtn') && (e.key === 'Enter' || e.key === ' ')) e.stopPropagation(); });
 $('#pin').addEventListener('wheel', e=>{ e.preventDefault(); viewport.dispatchEvent(new WheelEvent('wheel', e)); }, {passive:false});
+
+/* ============================ right-click menu ============================
+   Mouse only. A card has its own menu, the bare table another; Shift + right-click still brings the browser's. */
+let menuFor = null, lastPointer = 'mouse';
+const TABLE_MENU = {tidy:['Tidy', tidy], shuffle:['Shuffle', shuffle], look:['Look', ()=> $('#bLook').click()]};
+function openMenu(id, x, y){
+  const m = $('#menu');
+  menuFor = id;
+  m.setAttribute('aria-label', id ? cards.get(id).title : 'Table');
+  m.innerHTML = id
+    ? [['open', 'Open', '<path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/>'], ...['flip','rotate','deck'].map(a=>[a, ...LENS_BTN[a]])]
+        .map(([a, name, p])=>'<button type="button" role="menuitem" tabindex="-1" data-act="'+a+'">'+symbol(p)+name+'</button>').join('')
+    : Object.keys(TABLE_MENU).map(a=>'<button type="button" role="menuitem" tabindex="-1" data-act="'+a+'">'+TABLE_MENU[a][0]+'</button>').join('');
+  m.hidden = false;
+  clearTimeout(overT);
+  if(selected !== id) selected = null;
+  over = id;                                   // its preview stays up behind the menu
+  render();
+  m.style.left = Math.max(8, Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+  m.focus({preventScroll:true});
+}
+function closeMenu(){
+  if($('#menu').hidden) return;
+  $('#menu').hidden = true; menuFor = null; over = null; render();
+}
+document.addEventListener('pointerdown', e=>{ lastPointer = e.pointerType; if(!e.target.closest('#menu')) closeMenu(); }, true);
+document.addEventListener('wheel', closeMenu, {capture:true, passive:true});
+window.addEventListener('blur', closeMenu);
+window.addEventListener('resize', closeMenu);
+document.addEventListener('contextmenu', e=>{
+  if(drag && (drag.touch || drag.started)){ e.preventDefault(); return; }      // a long press must not bring up the phone's own menu
+  if(e.target.closest('#menu')){ e.preventDefault(); return; }
+  if(!mouse.matches || lastPointer === 'touch' || e.shiftKey || !$('#zoom').hidden) return;
+  const k = e.target.closest('#felt .card,#hand .card,#pin'), byKey = !k && !table.contains(e.target) && selected;
+  let id = null, x = e.clientX, y = e.clientY;
+  if(byKey){ const r = $('#pin').getBoundingClientRect(); id = selected; x = r.left + r.width/2; y = r.top + r.height/2; }
+  else if(k) id = k.dataset.id;
+  else if(!table.contains(e.target) || e.target.closest('#looks,#tips,button')) return;
+  if(id && (!cards.has(id) || (nodes.get(id) && nodes.get(id).classList.contains('muted')))) id = null;
+  e.preventDefault();
+  if(drag) unhookDrag();
+  openMenu(id, x, y);
+});
+$('#menu').addEventListener('click', e=>{
+  const b = e.target.closest('button'), id = menuFor; if(!b) return;
+  closeMenu();
+  if(id) cardAct(b.dataset.act, id); else TABLE_MENU[b.dataset.act][1]();
+});
+$('#menu').addEventListener('pointerover', e=>{ const b = e.target.closest('button'); if(b) b.focus({preventScroll:true}); });
+$('#menu').addEventListener('keydown', e=>{
+  e.stopPropagation();
+  const all = [...$('#menu').querySelectorAll('button')], i = all.indexOf(document.activeElement);
+  if(e.key === 'Escape' || e.key === 'Tab'){ e.preventDefault(); closeMenu(); }
+  else if(e.key === 'ArrowDown'){ e.preventDefault(); all[(i + 1) % all.length].focus(); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); all[i < 1 ? all.length - 1 : i - 1].focus(); }
+});
 
 /* ============================ dragging ============================
    Mouse: press and move drags at once; a click selects, a double click opens.
@@ -1554,8 +1640,6 @@ window.addEventListener('pointerdown', e=>{
   pans.set(drag.pid, {x:drag.cx, y:drag.cy});
   unhookDrag();
 }, true);
-/* A long press must not bring up the phone's own menu. */
-document.addEventListener('contextmenu', e=>{ if(drag && drag.touch) e.preventDefault(); });
 
 function onCardDown(e){
   if(e.button != null && e.button !== 0) return;
@@ -1682,7 +1766,7 @@ function onCardUp(e){
 /* ---- the stock ---- */
 deckEl.addEventListener('pointerdown', function(e){
   const d = listBy('deck');
-  if(!d.length || drag) return;
+  if(!d.length || drag || e.button === 2) return;
   e.preventDefault();
   const st = {x:e.clientX, y:e.clientY, moved:false, pid:e.pointerId};
   function cleanup(){
@@ -1724,7 +1808,7 @@ deckEl.addEventListener('pointerdown', function(e){
 const pans = new Map();
 let panning = null, pinch = null;
 viewport.addEventListener('pointerdown', e=>{
-  if(e.target !== viewport && e.target !== surface && e.target !== felt) return;
+  if(e.button === 2 || (e.target !== viewport && e.target !== surface && e.target !== felt)) return;
   pans.set(e.pointerId, {x:e.clientX, y:e.clientY});
   try{ viewport.setPointerCapture(e.pointerId); }catch(_){}
   if(pans.size === 1){
