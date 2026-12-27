@@ -900,7 +900,7 @@ function applyLayout(L){
     if(drag && drag.id === c.id) return;
     const p = byId[c.id];
     if(p){
-      c.zone = p.zone || 'table';
+      c.zone = ['deck','hand'].includes(p.zone) ? p.zone : 'table';
       c.fx = typeof p.fx === 'number' ? p.fx : 0.1;
       c.fy = typeof p.fy === 'number' ? p.fy : 0.1;
       c.rot = p.rot === 90 ? 90 : 0;
@@ -937,7 +937,7 @@ function placeNew(L){
     if(c.zone != null) continue;
     const p = byId[c.id];
     if(p){
-      c.zone = p.zone || 'table';
+      c.zone = ['deck','hand'].includes(p.zone) ? p.zone : 'table';
       c.fx = typeof p.fx === 'number' ? p.fx : 0.1;
       c.fy = typeof p.fy === 'number' ? p.fy : 0.1;
       c.rot = p.rot === 90 ? 90 : 0;
@@ -1181,7 +1181,13 @@ function draw(){
   // the fan: evenly spaced along a circle, so the middle card stands highest and the ends lean out
   const n = handCards.length, hw = metrics.cw*metrics.hs, W = window.innerWidth;
   const room = W - (W > 900 ? 2*(metrics.cw + 60) : 34) - hw;
-  const gap = n > 1 ? Math.min(hw*.62, room/(n-1)) : 0, turn = n > 1 ? Math.min(3.6, 20/(n-1)) : 0;
+  const gap = n > 1 ? Math.min(hw*.62, room/(n-1)) : 0;
+  let turn = n > 1 ? Math.min(3.6, 20/(n-1)) : 0;
+  // a full hand leans less, so its end cards never dip below the screen or poke out of its sides
+  for(; turn > .1; turn *= .94){
+    const A = turn*(n-1)/2*Math.PI/180, r = gap/(turn*Math.PI/180);
+    if(r*(1-Math.cos(A)) + hw/2*Math.sin(A) <= 25 && r*Math.sin(A) + hw/2*Math.cos(A) + metrics.ch*metrics.hs*Math.sin(A) <= W/2 - 4) break;
+  }
   const R = turn ? gap/(turn*Math.PI/180) : 0;
   handCards.forEach((c,i)=>{
     const el = ensureNode(c, hand), a = (i - (n-1)/2)*turn, rad = a*Math.PI/180;
