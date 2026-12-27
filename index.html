@@ -180,7 +180,7 @@ body.boardon #felt>canvas{display:none}
 @keyframes settle{from{scale:1.03}to{scale:1}}
 .card.turning{transition:transform .26s cubic-bezier(.2,.9,.3,1.15)}
 /* A finger resting on a card: it swells until it comes loose and can be dragged. */
-.card.arming .flip{scale:1.07;transition:scale .45s ease-out .08s}
+.card.arming .flip{scale:1.07;transition:scale .27s ease-out .05s}
 .card.lifted{
   cursor:grabbing;
   --shade:0 20px 30px rgba(0,0,0,.5);
@@ -357,7 +357,7 @@ body.carrying:not(.handopen) #handcue{opacity:.8}
   }
 }
 /* Where the fan would meet the stock and the zoom buttons, those step up out of its way. */
-@media (max-width:900px){
+@media (max-width:900px) and (min-height:481px), (max-width:620px){
   body.handopen #deck,body.handopen #zoomctl{bottom:calc(var(--ch) * var(--hs) + 56px + env(safe-area-inset-bottom,0px))}
 }
 body.handopen #toast{bottom:calc(var(--ch) * var(--hs) + 60px + env(safe-area-inset-bottom,0px))}
@@ -471,7 +471,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
 
 .compactonly{display:none}
-@media (max-width:620px){
+@media (max-width:620px), (max-height:480px){          /* a phone, upright or sideways */
   :root{--cw:116px;--ch:166px}
   .compactonly{display:inline-flex;align-items:center}
   .rail{gap:6px 7px;padding:7px 11px;padding-top:calc(7px + env(safe-area-inset-top,0px))}
@@ -487,6 +487,21 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   #bSuits{margin-left:auto}
   #deck{left:12px;bottom:12px}
   .btn{padding:5px 8px;font-size:10px}
+}
+/* Sideways, height is what's short: one row, and whatever Suits or Actions opens stays on a single line too. */
+@media (min-width:621px) and (max-height:480px){
+  .rail{padding:5px 14px;padding-top:calc(5px + env(safe-area-inset-top,0px));gap:6px 16px}
+  .counts{order:0;width:auto}
+  .rail>.btn{min-height:32px;padding:5px 13px}
+  .rail>.btn+.btn{margin-left:-8px}
+  .filters,.tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .filters::-webkit-scrollbar,.tools::-webkit-scrollbar{display:none}
+  .tools .btn{min-height:32px;padding:5px 13px}
+  #zoom .card{width:min(390px, calc((100vh - 16px) * 0.697));width:min(390px, calc((100dvh - 16px) * 0.697))}
+  #zoom .pip{flex-basis:42px;width:42px}
+  .zhead{margin-bottom:9px}
+  #zoom .cardnum,.zbtn i{display:none}
+  .zbtn{padding:0 10px}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
@@ -1180,7 +1195,7 @@ function draw(){
 
   // the fan: evenly spaced along a circle, so the middle card stands highest and the ends lean out
   const n = handCards.length, hw = metrics.cw*metrics.hs, W = window.innerWidth;
-  const room = W - (W > 900 ? 2*(metrics.cw + 60) : 34) - hw;
+  const room = W - (W > 900 || (W > 620 && window.innerHeight <= 480) ? 2*(metrics.cw + 60) : 34) - hw;
   const gap = n > 1 ? Math.min(hw*.62, room/(n-1)) : 0;
   let turn = n > 1 ? Math.min(3.6, 20/(n-1)) : 0;
   // a full hand leans less, so its end cards never dip below the screen or poke out of its sides
@@ -1316,7 +1331,7 @@ function rotate(id){
    Mouse: press and move drags at once; a click opens.
    Touch, on the table: a double tap opens, a flick turns the card over, a hold lifts it so it can be dragged.
    Touch, in the hand: a double tap opens, a pull upward plays the card. */
-const HOLD_MS = 550;         // finger rest before a card comes loose
+const HOLD_MS = 330;         // finger rest before a card comes loose
 const HOLD_PILE_MS = 800;    // resting this much longer takes the whole pile
 const HOLD_SLOP = 10;        // px a resting finger may wander
 const FLICK_MS = 600;        // a swipe slower than this was meant as a drag
@@ -1776,7 +1791,13 @@ document.addEventListener('keydown', e=>{
 
 /* ============================ boot ============================ */
 let rt = null;
-window.addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(()=>{ measure(); clampView(); applyView(); render(); syncMore(); }, 120); });
+let wide = innerWidth > innerHeight;
+window.addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(()=>{
+  measure(); clampView(); applyView(); render(); syncMore();
+  const now = innerWidth > innerHeight;
+  if(now !== wide && matchMedia('(pointer:coarse)').matches) fitView();      // the phone was turned: show the cards again
+  wide = now;
+}, 120); });
 
 window.addEventListener('pointerdown', function unlock(){
   try{ ctx(); }catch(_){}
