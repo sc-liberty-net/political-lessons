@@ -1701,7 +1701,7 @@ function onCardDown(e){
     sx:e.clientX, sy:e.clientY, lastX:e.clientX, tilt:0, touch:(e.pointerType === 'touch'),
     offX:(c.zone === 'table' ? w0.x - curX : metrics.cw/2),
     offY:(c.zone === 'table' ? w0.y - curY : metrics.ch/2),
-    x:curX, y:curY, cx:e.clientX, cy:e.clientY, t0:performance.now(), swiped:false,
+    x:curX, y:curY, cx:e.clientX, cy:e.clientY, t0:e.timeStamp, swiped:false,
     wait:(e.pointerType === 'touch' && c.zone === 'table'), pile:null, holdT:0
   };
   if(!drag.touch) grip(true);
@@ -1776,14 +1776,14 @@ function onCardUp(e){
   try{ el.releasePointerCapture(d.pid); }catch(_){}
   unhookDrag();
   if(!c){ render(); return; }
-  if(d.started && d.wait && e.type === 'pointerup' && performance.now() - d.t0 < TAP_MS){
+  if(d.started && d.wait && e.type === 'pointerup' && e.timeStamp - d.t0 < TAP_MS){
     d.started = false; d.pile = null; deckEl.classList.remove('hot');
     d.swiped = Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > HOLD_SLOP; render();
   }
   if(!d.started){
     if(d.pile || e.type === 'pointercancel'){ render(); return; }
     if(d.swiped){
-      if(performance.now() - d.t0 < FLICK_MS) flip(c.id);
+      if(e.timeStamp - d.t0 < FLICK_MS) flip(c.id);
       else toast('Hold the card for a moment, then drag it.');
       return;
     }
