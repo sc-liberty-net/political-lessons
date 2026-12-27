@@ -124,12 +124,12 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 #zoomctl button:active{transform:translateY(1px)}
 #table{
   flex:1 1 auto;position:relative;min-height:0;overflow:hidden;isolation:isolate;
-  background:#0E1113;
+  background:radial-gradient(110% 95% at 50% 12%,#343A40 0%,#2A2F34 48%,#202428 100%);   /* the darker slate the table stands over */
   touch-action:none;
 }
 #table::after{
   content:'';position:absolute;inset:0;pointer-events:none;z-index:40;
-  background:radial-gradient(130% 110% at 50% 50%, rgba(14,17,19,0) 52%, rgba(9,11,13,.72) 100%);
+  background:radial-gradient(130% 110% at 50% 50%, rgba(14,17,19,0) 60%, rgba(9,11,13,.42) 100%);
 }
 #felt{
   position:absolute;border-radius:18px;
@@ -189,6 +189,7 @@ body.boardon #felt>canvas{display:none}
 /* A carried card is drawn on its own layer above everything, so it never slips under the hand or the bar. */
 #carry{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:70}
 #carry>div{position:absolute;left:0;top:0;transform-origin:0 0}
+#carry.easing .card{transition:transform .13s ease-out}
 .card.away{opacity:0}
 .card.muted{opacity:.3;--shade:0 0 0 transparent;pointer-events:none}
 .card.instack{--shade:0 1px 1px rgba(0,0,0,.3)}
@@ -535,7 +536,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
       <div id="lookBack"></div>
     </div>
     <div id="tips" hidden>
-      <p><b>Double-tap</b> a card to open it, and again to close it.</p>
+      <p><b>Double-tap</b> a card to open or close it.</p>
       <p><b>Flick</b> it to turn it over.</p>
       <p><b>Hold</b> it for a moment, then drag it anywhere.</p>
       <button class="btn primary" id="tipsOk" type="button">Got it</button>
@@ -642,8 +643,8 @@ let zoomId = null;
 const $  = (s,r)=> (r||document).querySelector(s);
 const table = $('#table'), viewport = $('#viewport'), surface = $('#surface'), hand = $('#hand'), deckEl = $('#deck');
 const felt = $('#felt');
-const WORLD = {w:2600, h:1800};       // the felt: where cards may live
-const VOID = 420;                     // how far past the felt you may pan
+const WORLD = {w:2000, h:1200};       // the table: where cards may live. Its picture (design-lab/tables/engrave.html) uses the same numbers
+const VOID = 420;                     // the darker slate around it: how far past the table you may pan
 const SURF = {w:WORLD.w + VOID*2, h:WORLD.h + VOID*2};
 const view = {x:0, y:0, z:1};
 surface.style.width  = SURF.w + 'px';
@@ -679,9 +680,8 @@ function wearPicture(url, cls, current, apply){      // only once it has loaded,
 }
 function applyLook(){
   const b = document.body, t = look.table, k = look.back;
-  if(t === 'plain') b.classList.remove('boardon');
-  else wearPicture('assets/table/slate.jpg', 'boardon', ()=>look.table === t, ()=>{ $('#board').style.backgroundImage = 'url(assets/table/slate.jpg)'; });
-  $('#board').hidden = t === 'plain';
+  const top = 'assets/table/table-'+t+'.webp';
+  wearPicture(top, 'boardon', ()=>look.table === t, ()=>{ $('#board').style.backgroundImage = 'url('+top+')'; });
   if(k === 'grey') b.classList.remove('backon');
   else wearPicture('assets/table/back-'+k+'.webp', 'backon', ()=>look.back === k, ()=>b.style.setProperty('--back', 'url(assets/table/back-'+k+'.webp)'));
   $('#lookTable').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v === t));
@@ -729,6 +729,8 @@ function syncCarry(){
   const r = table.getBoundingClientRect();
   $('#carry>div').style.transform = 'translate('+(r.left + view.x + VOID*view.z).toFixed(2)+'px,'+(r.top + view.y + VOID*view.z).toFixed(2)+'px) scale('+view.z.toFixed(4)+')';
 }
+/* Far enough out to see the whole table, even on a phone. */
+function minZoom(){ return Math.min(.32, table.getBoundingClientRect().width/(WORLD.w + 90)); }
 function clampView(){
   const r = table.getBoundingClientRect();
   const sw = SURF.w*view.z, sh = SURF.h*view.z;
@@ -739,7 +741,7 @@ function zoomAt(factor, cx, cy){
   const r = table.getBoundingClientRect();
   const px = cx - r.left, py = cy - r.top;
   const wx = (px - view.x)/view.z, wy = (py - view.y)/view.z;
-  view.z = clamp(view.z*factor, 0.32, 1.9);
+  view.z = clamp(view.z*factor, minZoom(), 1.9);
   view.x = px - wx*view.z; view.y = py - wy*view.z;
   clampView(); applyView(); saveView();
 }
@@ -755,16 +757,19 @@ function fitView(){
     x1 = Math.max(x1, x + metrics.cw); y1 = Math.max(y1, y + metrics.ch);
   });
   const pad = 70, bw = (x1-x0) + pad*2, bh = (y1-y0) + 190*2;   // tall enough to show the inscriptions
-  view.z = clamp(Math.min(r.width/bw, high/bh), 0.32, 1.25);
+  view.z = clamp(Math.min(r.width/bw, high/bh), minZoom(), 1.25);
+  // where the cards stay readable, show the whole table standing clear of its surroundings
+  const whole = Math.min(r.width/(WORLD.w + 100), r.height/(WORLD.h + 110));
+  if(high === r.height && whole >= .56){ view.z = Math.min(whole, 1.25); x0 = y0 = 0; x1 = WORLD.w; y1 = WORLD.h + 24; }
   view.x = r.width/2  - ((x0+x1)/2 + VOID)*view.z;
   view.y = high/2 - ((y0+y1)/2 + VOID)*view.z;
   clampView(); applyView(); saveView();
 }
-function saveView(){ try{ localStorage.setItem('political-lessons.view', JSON.stringify(view)); }catch(_){} }
+function saveView(){ try{ localStorage.setItem('political-lessons.view.2', JSON.stringify(view)); }catch(_){} }
 function loadView(){
   try{
-    const v = JSON.parse(localStorage.getItem('political-lessons.view') || 'null');
-    if(v && typeof v.z === 'number'){ view.x = v.x; view.y = v.y; view.z = clamp(v.z, .32, 1.9); return true; }
+    const v = JSON.parse(localStorage.getItem('political-lessons.view.2') || 'null');
+    if(v && typeof v.z === 'number'){ view.x = v.x; view.y = v.y; view.z = clamp(v.z, minZoom(), 1.9); return true; }
   }catch(_){}
   return false;
 }
@@ -857,7 +862,7 @@ function layoutDoc(){
   for(const c of cards.values()){
     byId[c.id] = {zone:c.zone, fx:+c.fx.toFixed(4), fy:+c.fy.toFixed(4), rot:c.rot, faceUp:!!c.faceUp, z:c.z, ord:c.ord};
   }
-  return {v:1, nextZ, byId};
+  return {v:1, w:WORLD.w, h:WORLD.h, nextZ, byId};
 }
 function defaultPlace(c, i){
   const cols = 5;
@@ -872,7 +877,22 @@ function defaultPlace(c, i){
   c.fy = clamp(y / s.h, 0, 1);
   c.rot = 0; c.faceUp = true; c.z = ++nextZ; c.ord = i;
 }
+/* A layout saved on a table of another size (2600 by 1800 until 2026-12-27) keeps its arrangement on this one. */
+function refit(L){
+  if(!L || !L.byId || (L.w === WORLD.w && L.h === WORLD.h)) return L;
+  const s = span(), byId = {};
+  for(const id in L.byId) byId[id] = Object.assign({}, L.byId[id]);
+  const t = Object.values(byId).filter(p=>(p.zone || 'table') === 'table' && typeof p.fx === 'number' && typeof p.fy === 'number');
+  for(const [k, old, now, card, room] of [['fx', L.w || 2600, WORLD.w, metrics.cw, s.w], ['fy', L.h || 1800, WORLD.h, metrics.ch, s.h]]){
+    if(!t.length) break;
+    const at = t.map(p=>p[k]*(old - card) - (old - now)/2), lo = Math.min(...at), hi = Math.max(...at);
+    const squeeze = Math.min(1, room/Math.max(1, hi - lo)), from = clamp(lo, 0, room - (hi - lo)*squeeze);
+    t.forEach((p,i)=>{ p[k] = clamp((from + (at[i] - lo)*squeeze)/room, 0, 1); });
+  }
+  return Object.assign({}, L, {w:WORLD.w, h:WORLD.h, byId});
+}
 function applyLayout(L){
+  L = refit(L);
   const byId = (L && L.byId) || {};
   if(L && typeof L.nextZ === 'number') nextZ = Math.max(nextZ, L.nextZ);
   const ordered = [...cards.values()].sort((a,b)=> (a.n||0) - (b.n||0));
@@ -911,6 +931,7 @@ function centreOnce(){
 }
 
 function placeNew(L){
+  L = refit(L);
   const byId = (L && L.byId) || {};
   for(const c of cards.values()){
     if(c.zone != null) continue;
@@ -1294,7 +1315,7 @@ const HOLD_PILE_MS = 800;    // resting this much longer takes the whole pile
 const HOLD_SLOP = 10;        // px a resting finger may wander
 const FLICK_MS = 600;        // a swipe slower than this was meant as a drag
 const TWICE_MS = 380;        // two taps closer than this are a double tap
-let lastTap = {id:null, t:0};
+let lastTap = {id:null, t:0}, easeT = 0;
 
 /* The carried card is a copy on the top layer; the real one stays put, unseen, so the finger never loses it. */
 function ghost(o){
@@ -1413,14 +1434,20 @@ function onCardMove(e){
     lift(c);
   } else if(drag.wait && !drag.pile && Math.hypot(dx, dy) > HOLD_SLOP) clearTimeout(drag.holdT);
   const w = toWorld(e.clientX, e.clientY);
-  const x = w.x - drag.offX, y = w.y - drag.offY;      // free to leave the felt; the drop brings it back on
+  const onDeck = hit(deckEl, e.clientX, e.clientY), overHand = !onDeck && overHandAt(e.clientY);
+  // a card stops at the table's edge, except on its way to the hand or the stock
+  const s = span(), free = onDeck || overHand;
+  const x = free ? w.x - drag.offX : clamp(w.x - drag.offX, 0, s.w), y = free ? w.y - drag.offY : clamp(w.y - drag.offY, 0, s.h);
+  if(drag.free !== undefined && drag.free !== free){
+    const l = $('#carry'); l.classList.add('easing'); clearTimeout(easeT); easeT = setTimeout(()=>l.classList.remove('easing'), 150);
+  }
+  drag.free = free;
   drag.x = x; drag.y = y;
   const v = e.clientX - drag.lastX; drag.lastX = e.clientX;
   drag.tilt = clamp(drag.tilt*0.62 + v*0.34, -9, 9);
   carryTo(c);
-  const onDeck = hit(deckEl, e.clientX, e.clientY);
   deckEl.classList.toggle('hot', onDeck);
-  $('#handbar').classList.toggle('hot', !onDeck && overHandAt(e.clientY));
+  $('#handbar').classList.toggle('hot', overHand);
 }
 function carryTo(c){
   const x = drag.x, y = drag.y;
