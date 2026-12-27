@@ -141,6 +141,10 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 /* Once paintFelt() has drawn the felt as one image, the live effects above are switched off. */
 #felt.painted{background:none;box-shadow:0 0 0 1px rgba(185,145,85,.22),0 0 0 6px rgba(10,12,14,.55)}
 #felt.painted::after{display:none}
+/* Pictures of a table top lie under the felt's place; the painted felt shows until one has loaded, and if none does. */
+#board{position:absolute;inset:0;background-size:100% 100%;pointer-events:none}
+body.boardon #felt{box-shadow:none}
+body.boardon #felt>canvas{display:none}
 #felt canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;pointer-events:none}
 .empty{
   position:absolute;inset:0;display:flex;flex-direction:column;
@@ -279,6 +283,21 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 #deck .lbl{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);position:relative}
 #deck.dry .top,#deck.dry .slab{opacity:.28}
 #deck.dry{cursor:default}
+body.backon #deck .top{background:var(--back) center/100% 100%;border-color:rgba(0,0,0,.5)}
+body.backon #deck .slab{background:linear-gradient(160deg,#e2cb98,#b89f68);border-color:#7d6a40;opacity:1}
+body.backon #deck.dry .slab{opacity:0}
+body.backon #deck .top::before,body.backon #deck .lbl{display:none}
+body.backon #deck .n{position:absolute;right:-9px;top:-11px;min-width:32px;height:32px;padding:0 7px;border-radius:16px;display:grid;place-items:center;font-size:16px;background:#1b1e23;border:1px solid var(--brass);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+
+/* ---------- look: table and card back ---------- */
+#looks{position:absolute;right:12px;top:12px;z-index:53;width:min(292px,calc(100% - 24px));padding:12px 14px 14px;border-radius:10px;background:#23282D;border:1px solid var(--brass-dim);box-shadow:0 12px 34px rgba(0,0,0,.5)}
+#looks p{margin:0 0 6px;font-family:var(--fy);font-size:15px;color:#CFC8B8}
+#looks div{display:flex;gap:6px}
+#looks div+p{margin-top:12px}
+#looks button{flex:1 1 0;min-width:0;min-height:44px;padding:6px;border-radius:8px;border:1px solid #4A5158;background:#2E343A;color:#DCD6C9;font-family:var(--fy);font-size:15px;cursor:pointer}
+#looks button[aria-pressed="true"]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass);color:#F6E7C6}
+#looks i{display:block;width:44px;height:63px;margin:0 auto;border-radius:3px;background:center/100% 100%}
+#looks i.grey{background:linear-gradient(160deg,var(--paper-back),var(--paper-back-2));border:1px solid var(--brass-dim)}
 #deck.riffle .top{animation:riffle .5s ease}
 @keyframes riffle{
   0%{transform:none}22%{transform:translate(9px,-7px) rotate(4deg)}
@@ -474,11 +493,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
       <button class="btn" id="bGather" title="Sweep every card back into the stock (G)">Gather</button>
       <button class="btn" id="bTidy" title="Lay the table out on a grid (T)">Tidy</button>
       <button class="btn" id="bSound" aria-pressed="true" title="Table sounds">Sound</button>
+      <button class="btn" id="bLook" aria-expanded="false" title="Change the table and the card back">Look</button>
     </div>
   </header>
 
   <main id="table">
-    <div id="viewport"><div id="surface"><div id="felt"></div></div></div>
+    <div id="viewport"><div id="surface"><div id="board"></div><div id="felt"></div></div></div>
     <div id="zoomctl">
       <button id="zIn"  title="Zoom in">+</button>
       <button id="zFit" title="Fit the whole table">⤢</button>
@@ -488,6 +508,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
       <div class="slab s1"></div>
       <div class="slab s2"></div>
       <div class="top"><span class="n" id="deckN">0</span><span class="lbl">Stock</span></div>
+    </div>
+    <div id="looks" role="group" aria-label="Look" hidden>
+      <p>Table</p>
+      <div id="lookTable"><button type="button" data-v="engraved">Engraved</button><button type="button" data-v="plain">Plain</button></div>
+      <p>Card back</p>
+      <div id="lookBack"></div>
     </div>
     <div id="tips" hidden>
       <p><b>Tap</b> a card to open it.</p>
@@ -626,6 +652,38 @@ felt.style.width = WORLD.w + 'px'; felt.style.height = WORLD.h + 'px';
 })();
 const toastEl = $('#toast');
 
+/* ============================ look ============================ */
+const BACKS = {midnight:'Midnight and brass', oxblood:'Oxblood', crimson:'Crimson', grey:'Slate grey'};
+const look = {table:'engraved', back:'midnight'};
+function wearPicture(url, cls, current, apply){      // only once it has loaded, so a missing picture leaves the plain look
+  const im = new Image();
+  im.onload = ()=>{ if(current()){ apply(); document.body.classList.add(cls); } };
+  im.src = url;
+}
+function applyLook(){
+  const b = document.body, t = look.table, k = look.back;
+  if(t === 'plain') b.classList.remove('boardon');
+  else wearPicture('assets/table/slate.jpg', 'boardon', ()=>look.table === t, ()=>{ $('#board').style.backgroundImage = 'url(assets/table/slate.jpg)'; });
+  $('#board').hidden = t === 'plain';
+  if(k === 'grey') b.classList.remove('backon');
+  else wearPicture('assets/table/back-'+k+'.webp', 'backon', ()=>look.back === k, ()=>b.style.setProperty('--back', 'url(assets/table/back-'+k+'.webp)'));
+  $('#lookTable').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v === t));
+  $('#lookBack').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.v === k));
+}
+(function startLook(){
+  try{ const v = JSON.parse(localStorage.getItem('political-lessons.look') || 'null') || {};
+    if(v.table === 'plain') look.table = 'plain'; if(BACKS[v.back]) look.back = v.back; }catch(_){}
+  $('#lookBack').innerHTML = Object.keys(BACKS).map(k=>'<button type="button" data-v="'+k+'" title="'+BACKS[k]+'" aria-label="'+BACKS[k]+'"><i'+(k === 'grey' ? ' class="grey"' : ' style="background-image:url(assets/table/back-'+k+'.webp)"')+'></i></button>').join('');
+  const pick = (box, key)=> $(box).addEventListener('click', e=>{ const x = e.target.closest('button'); if(!x) return;
+    look[key] = x.dataset.v; applyLook(); try{ localStorage.setItem('political-lessons.look', JSON.stringify(look)); }catch(_){} });
+  pick('#lookTable', 'table'); pick('#lookBack', 'back');
+  const show = on =>{ $('#looks').hidden = !on; $('#bLook').setAttribute('aria-expanded', on); };
+  $('#bLook').addEventListener('click', ()=>show($('#looks').hidden));
+  document.addEventListener('pointerdown', e=>{ if(!$('#looks').hidden && !e.target.closest('#looks,#bLook')) show(false); }, true);
+  document.addEventListener('keydown', e=>{ if(e.key === 'Escape') show(false); });
+  applyLook();
+})();
+
 const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 
@@ -669,7 +727,7 @@ function fitView(){
     x0 = Math.min(x0, x); y0 = Math.min(y0, y);
     x1 = Math.max(x1, x + metrics.cw); y1 = Math.max(y1, y + metrics.ch);
   });
-  const pad = 70, bw = (x1-x0) + pad*2, bh = (y1-y0) + pad*2;
+  const pad = 70, bw = (x1-x0) + pad*2, bh = (y1-y0) + 190*2;   // tall enough to show the inscriptions
   view.z = clamp(Math.min(r.width/bw, r.height/bh), 0.32, 1.25);
   view.x = r.width/2  - ((x0+x1)/2 + VOID)*view.z;
   view.y = r.height/2 - ((y0+y1)/2 + VOID)*view.z;
@@ -778,8 +836,10 @@ function defaultPlace(c, i){
   const cols = 5;
   const col = i % cols, row = Math.floor(i / cols);
   const s = span();
-  const x = WORLD.w/2 - (cols*(metrics.cw+26))/2 + col * (metrics.cw + 26);
-  const y = 170 + row * (metrics.ch + 24);
+  const gx = metrics.cw + 26, gy = metrics.ch + 24, n = Math.max(cards.size, i + 1), rows = Math.ceil(n / cols);
+  const inRow = row === rows - 1 ? n - row*cols : cols;
+  const x = WORLD.w/2 - (inRow*gx - 26)/2 + col * gx;
+  const y = WORLD.h/2 - (rows*gy - 24)/2 + row * gy;
   c.zone = 'table';
   c.fx = clamp(x / s.w, 0, 1);
   c.fy = clamp(y / s.h, 0, 1);
@@ -805,6 +865,22 @@ function applyLayout(L){
       defaultPlace(c, i);
     }
   });
+}
+
+/* Tables laid out before 2026-12-27 sat at the top edge: slide them, as arranged, onto the engraving, once. */
+function centreOnce(){
+  try{
+    if(localStorage.getItem('political-lessons.centred')) return;
+    localStorage.setItem('political-lessons.centred', '1');
+    if(!localStorage.getItem(LS_LAYOUT)) return;
+  }catch(_){ return; }
+  const t = [...cards.values()].filter(c=>c.zone==='table');
+  if(!t.length) return;
+  for(const k of ['fx','fy']){
+    const v = t.map(c=>c[k]), d = .5 - (Math.min(...v) + Math.max(...v))/2;
+    t.forEach(c=>{ c[k] = clamp(c[k] + d, 0, 1); });
+  }
+  queueLayout(); fitView();
 }
 
 function placeNew(L){
@@ -871,6 +947,7 @@ function localStore(){
       for(const id in cs){ cards.set(id, Object.assign({id, zone:null}, cs[id])); }
       normalize();
       applyLayout(read(LS_LAYOUT));
+      centreOnce();
       render();
     },
     saveLayout(doc){ write(LS_LAYOUT, doc); }
@@ -1609,7 +1686,7 @@ window.addEventListener('pointerdown', function unlock(){
   let db = null;
   if(api){ try{ db = await api.use('db'); }catch(_){ db = null; } }
   if(db){ store = dbStore(db); }
-  else { store = localStore(); store.boot(); }
+  else { store = localStore(); store.boot(); if(!hadView) fitView(); }
 })();
 
 })();
