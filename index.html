@@ -183,7 +183,7 @@ body.boardon #felt>canvas{display:none}
 @keyframes settle{from{scale:1.03}to{scale:1}}
 .card.turning{transition:transform .26s cubic-bezier(.2,.9,.3,1.15)}
 /* A finger resting on a card: it swells until it comes loose and can be dragged. */
-.card.arming .flip{scale:1.07;transition:scale .2s ease-out .04s}
+.card.arming .flip{scale:1.07;transition:scale .1s ease-out .02s}
 .card.lifted{
   --shade:0 20px 30px rgba(0,0,0,.5);
   z-index:9000 !important;
@@ -234,10 +234,9 @@ body.boardon #felt>canvas{display:none}
 .front.multi::after{border-color:rgba(160,124,62,.48)}
 .back.multi::after{border-color:rgba(185,145,85,.4)}
 
-/* The suits sit in the top right corner and the title's first line runs up beside them; its other lines pass underneath.
-   Three or four suits are drawn smaller to leave that line some room. */
+/* The top line holds the card's number at the left and its suits at the right; the title has the lines below to itself. */
 :root{--ts:1.25;--ps:1.55}      /* title and suit sizes on a card, in ems */
-.pips{display:flex;gap:.26em;float:right;margin:0 0 -.3em .3em;position:relative;z-index:1}
+.pips{display:flex;gap:.26em;float:right;margin:0;position:relative;z-index:1}
 .pips.n3{gap:.14em;--k:.82}
 .pips.n4{gap:.1em}.pips.n4{--k:.714}
 .pips.n3,.pips.n4{padding-top:calc(var(--ps) * .124em)}
@@ -250,7 +249,7 @@ body.boardon #felt>canvas{display:none}
 .cbody{flex:1 1 auto;min-height:0;overflow:hidden;position:relative;z-index:1}
 .ctitle{
   font-family:var(--fx);font-weight:600;font-size:calc(var(--ts) * 1em);line-height:1.1;
-  letter-spacing:-.005em;margin:0 0 .42em;padding-top:calc((var(--ps) / 2 + .25) / var(--ts) * 1em - .55em);text-wrap:pretty;
+  letter-spacing:-.005em;margin:0 0 .42em;padding-top:.26em;clear:both;text-wrap:balance;
 }
 .trule{height:calc(1.02px / var(--zoom, 1));margin:0 0 .5em;position:relative;z-index:1;opacity:.75;clear:both}
 .clesson{white-space:pre-line;clear:both;      /* fitText() sets how many lines fit */
@@ -271,11 +270,12 @@ body.boardon #felt>canvas{display:none}
   position:relative;z-index:1;
 }
 .cardnum{
-  font-size:.86em;letter-spacing:.1em;color:var(--ink-3);
+  float:left;margin-right:.7em;font-size:1.05em;line-height:calc(var(--ps) / 1.05 * 1em);font-weight:500;color:#7A5F36;
   font-variant-numeric:tabular-nums;
 }
-.back .cardnum{color:#8B949E}
-.cfoot .hint{margin-left:auto;flex:0 0 auto;font-size:.95em;line-height:1;color:var(--ink-3);opacity:.7}
+.back .cardnum{color:var(--brass)}
+.cfoot .hint{margin-left:auto;flex:0 0 auto;width:.95em;height:.95em;color:var(--ink-3);opacity:.7}
+.hint svg{display:block;width:100%;height:100%}
 .back .cfoot .hint{color:#8B949E}
 .pilecount{
   position:absolute;top:-8px;left:-8px;z-index:3;
@@ -409,6 +409,7 @@ body.handopen #toast{bottom:calc(var(--ch) * var(--hs) + 60px + env(safe-area-in
 .lbtn svg{width:21px;height:21px;display:block}
 .lens .pilecount{top:-10px;left:auto;right:-10px;pointer-events:none}
 #pin .pilecount{pointer-events:auto}
+#pin .hint{visibility:hidden}      /* the real button sits there */
 
 /* ---------- overlays ---------- */
 .veil{
@@ -475,7 +476,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 #zoom .pips{padding-top:0}
 #zoom .cfoot{padding-top:12px}
 #zoom .cfoot .hint{display:none}
-#zoom .cardnum{font-size:12px}
+#zoom .cardnum{font-size:17px;line-height:1;margin:0 auto 0 0}
 #zoom .front::after,#zoom .back::after{inset:9px}
 /* The card's own buttons, in the card's own ink: close at the top left (the suits have the right), the rest along the foot. */
 #zoom .cfoot{align-items:center;gap:8px;position:relative;z-index:2}
@@ -510,7 +511,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   #zoom .clesson{font-size:calc(17*var(--u))}
   #zoom .bbody{font-size:calc(14.5*var(--u))}
   #zoom .blabel{font-size:calc(10.5*var(--u));margin-bottom:calc(8*var(--u))}
-  #zoom .cardnum{font-size:calc(11.5*var(--u))}
+  #zoom .cardnum{font-size:calc(18*var(--u))}
   .zbtn{height:44px;border-radius:22px;padding:0 17px}
   .zbtn span{font-size:18px}
   .zbtn.zx{width:46px;height:46px}
@@ -572,7 +573,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   #deck{left:max(12px,var(--sl))}
   #zoomctl,#looks{right:max(12px,var(--sr))}
   .zhead{margin-bottom:9px}
-  #zoom .cardnum,.zbtn i{display:none}
+  .zbtn i{display:none}
   .zbtn{padding:0 10px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1086,7 +1087,7 @@ function storeTrouble(err){
 }
 
 /* --- local fallback --- */
-const STARTER_DECK = {"lesson01": {"n": 1, "suits": ["terrain"], "title": "Learn The Political Landscape", "lesson": "Know the lay of the land and learn where you stand before you start running.", "back": "Do you know the district and which way it has moved? Who's the incumbent? Who are the challengers? Who has filed before and lost, and why? Who owes whom? Who your state legislators, your county councilor, the party officers and department heads?\n\nA candidacy that starts from high ideals or lofty ambition instead of the facts on the ground is a candidacy that's going to trip and fall."}, "lesson02": {"n": 2, "suits": ["time"], "title": "Years, Not An Afternoon", "lesson": "A run for office should be planned years out.", "back": "Paying the filing fee is the last step of a long preparation, not the first step of a campaign. If you fail to plan, you are planning to fail. \n\nEverything that decides the race — the name recognition, the reputation, the lists, the money, the relationships — is built before you are legally a candidate. Start the clock years ahead and treat filing day as a deadline you were already working toward.\n\nIf someone you know has a spur of the moment inclination to run for office one afternoon, show them this card."}, "lesson03": {"n": 3, "suits": ["talent", "connections", "treasure", "testimony"], "title": "Bring Something To The Table", "lesson": "What you can contribute to your campaign is social proof others should contribute to you.", "back": "Most third parties have little-to-no resources: no money, no staff, and no field operation to lend you. They are there to get your name on the ballot. They are a brand label — don't expect them to be a sponsor.\n\nBeyond the floor every campaign needs, this situation asks for two more: credentials and name recognition. The former is your resume: your expertise, skills, profession, education, and the answer to \"why you.\" The latter is familiarity and passing conversation.\n\nA party with no resources can't lend you standing either. A third party can amplify what you bring. It cannot manufacture what you didn't."}, "lesson04": {"n": 4, "suits": ["time", "connections"], "title": "Politick Before You File", "lesson": "Meet the people you need to before you need them.", "back": "Know the party's platform. Know who the officers are, the volunteers are, the donors are. Do the internal politicking before the campaign needs it.\n\nThen when you ask, you're asking people who already know your name and your work. Showing up as a stranger on filing day is asking strangers to spend themselves on you."}, "lesson05": {"n": 5, "suits": ["treasure"], "title": "Ego Is A Line Item", "lesson": "Grandiose ambition comes with a hefty price tag.", "back": "Every choice made to feel like a real campaign — the venues, the campaign bus, the television ads — comes out of the same pot as the work that actually moves votes. Don't waste money if you don't have to. \n\nAsk of every expense: does this persuade somebody to vote for me, or does it make me *feel* like an important person? If the answer is the latter, then whatever you're about to purchase is a mistake."}, "lesson06": {"n": 6, "suits": ["treasure", "message"], "title": "You're A Candidate, Not A Celebrity", "lesson": "Meeting a candidate is not an attractive proposition for most people.", "back": "Not even to most voters. Not even with free food.\n\nSpending thousands of dollars on a meet-and-greet style event assumes you are a draw. You aren't yet — that's what the race is for. Your supporters will let you know when such an event should be done, if it should be done at all.\n\nAn empty rented room is worse than no event at all: you paid for the venue and you learned nothing about who would have come."}, "lesson07": {"n": 7, "suits": ["connections", "treasure"], "title": "Borrow A Living Room", "lesson": "Find a supporter who'll open their home to you and host an event.", "back": "Don't hand thousands to a venue, business, or restaurant that doesn't care about you or your race. The host's relationships make the event a success. Their friends came for them, not for you — which is exactly why they'll sit and listen."}, "lesson08": {"n": 8, "suits": ["connections", "treasure"], "title": "Friends Before Postage", "lesson": "Before spending thousands on mailers, mass texts, and robocalls, put friends and supporters to work.", "back": "Paid reach is the easiest thing in the world to buy and the easiest thing in the world to ignore. A supporter at the door is somebody the household already has a reason to answer.\n\nYour people want you to succeed. Give them a role to help: door knocker, recruiter, event organizer, social media manager, etc. Then pay them for their work."}, "lesson09": {"n": 9, "suits": ["treasure", "leverage"], "title": "No Contract Promises A Win", "lesson": "Nothing in a consultant's contract binds them to any measure of success.", "back": "You're paying them to execute a precise plan of action.\n\nRead what you are actually buying. Look for hours of work + tangible deliverables: a website, yard-signs, campaign literature, contact lists, a tech-stack, etc.  \n\nIf the agreement names no outcome, you are the one carrying all of the risk. If they're promising you N votes or a margin or the win, either they are naive or they believe you are.\n\nWhatever leverage you want later, write it in before you sign."}, "lesson10": {"n": 10, "suits": ["talent", "treasure"], "title": "Don't Pay For Advice You Won't Heed", "lesson": "Learning the hard way is a tuition fee too.", "back": "If you hire a consultant or manager or strategist, and then don't listen to them, what exactly are you paying for?\n\nA candidate who overrides every warning has bought an expensive audience. Either heed the advice — including the parts you don't like — or don't carry the cost at all.\n\nThe cheapest consultant is the one who only ever tells you what you were going to do anyway. They're worth about that much."}, "lesson11": {"n": 11, "suits": ["time", "message"], "title": "Move The Sign", "lesson": "A yard-sign that hasn't moved all week has stopped being a sign.", "back": "A commuter sees it Monday and by Thursday it's just visual background noise. They aren't ignoring you — they've stopped seeing it at all.\n\nSo go change something — the angle, add a little flag, swap it with another — and it registers again. Take note of where the signs are how you're keeping them fresh. Then run the route every week or two and do the little switchup.\n\nThe novelty is what catches the eye, not the sign. You aren't replacing the sign though. You're renewing the moment somebody notices it."}, "lesson12": {"n": 12, "suits": ["talent", "connections", "treasure"], "title": "People, Money, Lists", "lesson": "Hold any two and you can get the third.", "back": "This is the floor, not the goal — the bare minimum any campaign, any organization, any movement stands on.\n\nThe rule is really about recovery. People and money, no list: you can build one. People and lists, no money: you can raise it. Money and lists, no people: you can recruit them.\n\nIf you're missing two of the three, you are in for a hard time. If you're missing all three, your campaign isn't delayed, it is dead."}, "lesson13": {"n": 13, "suits": ["time", "testimony"], "title": "Start On A Rung You Can Reach", "lesson": "If running for high office is your first foray into politics, you seem unrealistic at a minimum — delusional at worst.", "back": "Nobody knows you. You haven't been in the political life of your state or your region. And your opening move is the top of the ladder, with talk of higher office after that.\n\nEvery rung you skip is a claim you're asking strangers to take on faith. They won't. And the people whose help you actually need hear it too — so it doesn't just cost you votes, it costs you them.\n\nCurb the expectation and tailor the run to the ground you're standing on. Start on a rung within reach, win it, and the next one stops being a claim and starts being a record."}};
+const STARTER_DECK = {"lesson01": {"n": 1, "suits": ["terrain"], "title": "Learn The Political Landscape", "lesson": "Know the lay of the land and learn where you stand before you start running.", "back": "Do you know the district and which way it has moved? Who's the incumbent? Who are the challengers? Who has filed before and lost, and why? Who owes whom? Who your state legislators, your county councilor, the party officers and department heads?\n\nA candidacy that starts from high ideals or lofty ambition instead of the facts on the ground is a candidacy that's going to trip and fall."}, "lesson02": {"n": 2, "suits": ["time"], "title": "Years, Not An Afternoon", "lesson": "A run for office should be planned years out.", "back": "Paying the filing fee is the last step of a long preparation, not the first step of a campaign. If you fail to plan, you are planning to fail. \n\nEverything that decides the race — the name recognition, the reputation, the lists, the money, the relationships — is built before you are legally a candidate. Start the clock years ahead and treat filing day as a deadline you were already working toward.\n\nIf someone you know has a spur of the moment inclination to run for office one afternoon, show them this card."}, "lesson03": {"n": 3, "suits": ["talent", "connections", "treasure", "testimony"], "title": "Bring Something To The Table", "lesson": "What you can contribute to your campaign is social proof others should contribute to you.", "back": "Most third parties have little-to-no resources: no money, no staff, and no field operation to lend you. They are there to get your name on the ballot. They are a brand label — don't expect them to be a sponsor.\n\nBeyond the floor every campaign needs, this situation asks for two more: credentials and name recognition. The former is your resume: your expertise, skills, profession, education, and the answer to \"why you.\" The latter is familiarity and passing conversation.\n\nA party with no resources can't lend you standing either. A third party can amplify what you bring. It cannot manufacture what you didn't."}, "lesson04": {"n": 4, "suits": ["time", "connections"], "title": "Politick Before You File", "lesson": "Meet the people you need to before you need them.", "back": "Know the party's platform. Know who the officers are, the volunteers are, the donors are. Do the internal politicking before the campaign needs it.\n\nThen when you ask, you're asking people who already know your name and your work. Showing up as a stranger on filing day is asking strangers to spend themselves on you."}, "lesson05": {"n": 5, "suits": ["treasure"], "title": "Ego Is A Line Item", "lesson": "Grandiose ambition comes with a hefty price tag.", "back": "Every choice made to feel like a real campaign — the venues, the campaign bus, the television ads — comes out of the same pot as the work that actually moves votes. Don't waste money if you don't have to. \n\nAsk of every expense: does this persuade somebody to vote for me, or does it make me *feel* like an important person? If the answer is the latter, then whatever you're about to purchase is a mistake."}, "lesson06": {"n": 6, "suits": ["treasure", "message"], "title": "You Are A Candidate, Not A Celebrity", "lesson": "Meeting a candidate is not an attractive proposition for most people.", "back": "Not even to most voters. Not even with free food.\n\nSpending thousands of dollars on a meet-and-greet style event assumes you are a draw. You aren't yet — that's what the race is for. Your supporters will let you know when such an event should be done, if it should be done at all.\n\nAn empty rented room is worse than no event at all: you paid for the venue and you learned nothing about who would have come."}, "lesson07": {"n": 7, "suits": ["connections", "treasure"], "title": "Borrow A Living Room", "lesson": "Find a supporter who'll open their home to you and host an event.", "back": "Don't hand thousands to a venue, business, or restaurant that doesn't care about you or your race. The host's relationships make the event a success. Their friends came for them, not for you — which is exactly why they'll sit and listen."}, "lesson08": {"n": 8, "suits": ["connections", "treasure"], "title": "Friends Before Postage", "lesson": "Before spending thousands on mailers, mass texts, and robocalls, put friends and supporters to work.", "back": "Paid reach is the easiest thing in the world to buy and the easiest thing in the world to ignore. A supporter at the door is somebody the household already has a reason to answer.\n\nYour people want you to succeed. Give them a role to help: door knocker, recruiter, event organizer, social media manager, etc. Then pay them for their work."}, "lesson09": {"n": 9, "suits": ["treasure", "leverage"], "title": "No Contract Promises A Win", "lesson": "Nothing in a consultant's contract binds them to any measure of success.", "back": "You're paying them to execute a precise plan of action.\n\nRead what you are actually buying. Look for hours of work + tangible deliverables: a website, yard-signs, campaign literature, contact lists, a tech-stack, etc.  \n\nIf the agreement names no outcome, you are the one carrying all of the risk. If they're promising you N votes or a margin or the win, either they are naive or they believe you are.\n\nWhatever leverage you want later, write it in before you sign."}, "lesson10": {"n": 10, "suits": ["talent", "treasure"], "title": "Don't Pay For Advice You Won't Heed", "lesson": "Learning the hard way is a tuition fee too.", "back": "If you hire a consultant or manager or strategist, and then don't listen to them, what exactly are you paying for?\n\nA candidate who overrides every warning has bought an expensive audience. Either heed the advice — including the parts you don't like — or don't carry the cost at all.\n\nThe cheapest consultant is the one who only ever tells you what you were going to do anyway. They're worth about that much."}, "lesson11": {"n": 11, "suits": ["time", "message"], "title": "Move The Sign", "lesson": "A yard-sign that hasn't moved all week has stopped being a sign.", "back": "A commuter sees it Monday and by Thursday it's just visual background noise. They aren't ignoring you — they've stopped seeing it at all.\n\nSo go change something — the angle, add a little flag, swap it with another — and it registers again. Take note of where the signs are how you're keeping them fresh. Then run the route every week or two and do the little switchup.\n\nThe novelty is what catches the eye, not the sign. You aren't replacing the sign though. You're renewing the moment somebody notices it."}, "lesson12": {"n": 12, "suits": ["talent", "connections", "treasure"], "title": "People, Money, Lists", "lesson": "Hold any two and you can get the third.", "back": "This is the floor, not the goal — the bare minimum any campaign, any organization, any movement stands on.\n\nThe rule is really about recovery. People and money, no list: you can build one. People and lists, no money: you can raise it. Money and lists, no people: you can recruit them.\n\nIf you're missing two of the three, you are in for a hard time. If you're missing all three, your campaign isn't delayed, it is dead."}, "lesson13": {"n": 13, "suits": ["time", "testimony"], "title": "Start On A Rung You Can Reach", "lesson": "If running for high office is your first foray into politics, you seem unrealistic at a minimum — delusional at worst.", "back": "Nobody knows you. You haven't been in the political life of your state or your region. And your opening move is the top of the ladder, with talk of higher office after that.\n\nEvery rung you skip is a claim you're asking strangers to take on faith. They won't. And the people whose help you actually need hear it too — so it doesn't just cost you votes, it costs you them.\n\nCurb the expectation and tailor the run to the ground you're standing on. Start on a rung within reach, win it, and the next one stops being a claim and starts being a record."}};
 function localStore(){
   const read = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } };
   const write = (k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
@@ -1162,6 +1163,14 @@ function normalize(){
 }
 /* ============================ rendering ============================ */
 /* No short word alone on a title's last line: two tiny last words stay together, and so do a long title's last three. */
+/* Where a title breaks on a small card: between these phrases, never inside one. Any other title follows keepEnd's rules. */
+const PHRASES = ['Learn The|Political|Landscape', 'Years,|Not An Afternoon', 'Bring Something|To The Table', 'Politick|Before You File', 'Ego Is A Line Item',
+  'You Are A|Candidate,|Not A Celebrity', 'Borrow A|Living Room', 'Friends|Before Postage', 'No Contract|Promises A Win', "Don't Pay|For Advice|You Won't Heed",
+  'Move The Sign', 'People,|Money, Lists', 'Start On A Rung|You Can Reach'].map(p=>p.split('|'));
+function titleHTML(t){
+  const p = PHRASES.find(p=>p.join(' ') === t);
+  return p ? p.map(w=>esc(w).replace(/ /g, '\u00A0')).join(' ') : keepEnd(esc(t));
+}
 function keepEnd(t){
   const w = t.split(/\s+/), n = w.length, len = k=> w.slice(-k).join('').length;
   const k = n > 2 && len(2) < 8 ? 2 : n > 5 && len(3) <= 12 ? 3 : 1;
@@ -1174,7 +1183,7 @@ function gaps(t){ return noOrphans(t).replace(/\n[ \t]*(?=\n)/g, '\n<span class=
 function cardInner(c){
   const list = suitsOf(c);
   const multi = list.length > 1;
-  const num = String(c.n).padStart(2,'0');
+  const no = '<span class="cardnum">' + String(c.n).padStart(2,'0') + '</span>';
   const pips = '<div class="pips n'+Math.min(4, list.length)+'">'
     + list.map(k=>'<span class="pip" style="background:'+SUITS[k].color+'" title="'+SUITS[k].name+'">'+icon(k)+'</span>').join('')
     + '</div>';
@@ -1184,24 +1193,24 @@ function cardInner(c){
   const ruleFill = list.length === 1
     ? mix(SUITS[list[0]].color, CREAM, .5)
     : 'linear-gradient(90deg,' + list.map(k=>mix(SUITS[k].color, CREAM, .5)).join(',') + ')';
-  const hint = c.back ? '<span class="hint" title="Tap the card to open it">\u27F2</span>' : '';
+  const hint = c.back ? '<span class="hint" title="This card has a back">' + symbol(FLIP) + '</span>' : '';
   return '<div class="flip">'
     + '<div class="face front'+(multi?' multi':'')+'" style="background:'+frontWash+';border-color:'+edge+'">'
       + '<div class="cbody">'
-        + pips
-        + '<h3 class="ctitle">'+keepEnd(esc(c.title))+'</h3>'
+        + no + pips
+        + '<h3 class="ctitle">'+titleHTML(c.title)+'</h3>'
         + '<div class="trule" style="background:'+ruleFill+'"></div>'
         + '<p class="clesson">'+gaps(esc(c.lesson))+'</p>'
       + '</div>'
-      + '<div class="cfoot"><span class="cardnum">'+num+'</span>'+hint+'</div>'
+      + '<div class="cfoot">'+hint+'</div>'
     + '</div>'
     + '<div class="face back'+(multi?' multi':'')+'" style="background:'+backWash+(multi?';border-color:#5A4A2C':'')+'">'
       + '<div class="cbody">'
-        + pips
+        + no + pips
         + '<div class="blabel">The Reality</div>'
         + '<p class="bbody">'+gaps(esc(c.back || 'Nothing written on the back yet.'))+'</p>'
       + '</div>'
-      + '<div class="cfoot"><span class="cardnum">'+num+'</span></div>'
+      + '<div class="cfoot"></div>'
     + '</div>'
   + '</div>';
 }
@@ -1455,13 +1464,15 @@ function rotate(id){
 /* ============================ magnified card ============================ */
 const mouse = matchMedia('(hover:hover) and (pointer:fine)');
 let over = null, overT = 0;
+const FLIP = '<path d="M4.2 13.200a8 8 0 1 0 2.100-6.700L3.500 9.300M3.500 4v5.300h5.300"/>';      // counterclockwise: turn it over
 const LENS_BTN = {
   close:['Close', '<path d="M6 6l12 12M18 6 6 18"/>'],
-  flip:['Flip Over', '<path d="M9 4H6.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2H9M15 4h2.5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H15M12 2.5v19"/>'],
-  rotate:['Turn 90\u00B0', '<path d="M3.5 17.5C4.3 11.2 7.6 7.5 12 7.5c3.9 0 6.9 2.9 8 7.8M21.8 10.2l-1.7 5.6-5.4-2.2"/>'],
-  deck:['Add to Deck', '<path d="M12 3 20.5 7.6 12 12.2 3.5 7.6ZM3.5 12.2 12 16.8l8.5-4.6M3.5 16.8 12 21.4l8.5-4.6"/>']
+  flip:['Flip Over', FLIP],
+  rotate:['Turn 90\u00B0', '<path stroke-linejoin="miter" d="M6 20.500V8.500h13M14 3.500l5 5-5 5"/>'],
+  deck:['Add To Deck', '<path d="M12 3 20.5 7.6 12 12.2 3.5 7.6ZM3.5 12.2 12 16.8l8.5-4.6M3.5 16.8 12 21.4l8.5-4.6"/>']
 };
-const HAND_ITEM = ['hand', 'Add to Hand', '<rect x="8.2" y="4" width="7.6" height="12" rx="1.5"/><path d="M8.2 7 4.6 8.2a1.4 1.4 0 0 0-.9 1.8l3 9.2a1.4 1.4 0 0 0 1.8.9l3-1M15.8 7l3.600 1.2a1.4 1.4 0 0 1 .9 1.800l-3 9.200a1.4 1.4 0 0 1-1.800.9l-3-1"/>'];
+/* three cards fanned from one point, each lying over the last */
+const HAND_ITEM = ['hand', 'Add To Hand', [-30, 0, 30].map(a=>'<rect x="7.800" y="3" width="8.400" height="12.500" rx="1.300" fill="#23282D" stroke-width="1.700" transform="rotate(' + a + ' 12 21)"/>').join('')];
 function symbol(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
 function lensCard(box, c){
   if(box.dataset.id !== c.id){
@@ -1509,8 +1520,8 @@ function showLens(box, id){
   box.style.width = bw.toFixed(1)+'px'; box.style.height = bh.toFixed(1)+'px';
   box.style.transform = 'translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
   if(box.id === 'pin') for(const b of box.querySelectorAll('.lbtn')){
-    const i = ['flip','rotate','deck'].indexOf(b.dataset.act);
-    b.style.left = (i < 0 ? 4 : bw/2 + (i - 1)*56) + 'px'; b.style.top = (i < 0 ? 4 : bh) + 'px';
+    const [bx, by] = {close:[4, 4], deck:[4, bh - 4], rotate:[bw/2, bh], flip:[bw - 4, bh - 4]}[b.dataset.act];      // on the corners; the suits keep the fourth
+    b.style.left = bx + 'px'; b.style.top = by + 'px';
   }
   box.hidden = false;
   fitText([[k, 'lens' + Math.round(w)]]);
@@ -1602,8 +1613,9 @@ $('#menu').addEventListener('keydown', e=>{
    Mouse: press and move drags at once; a click selects, a double click opens.
    Touch, on the table: a double tap opens, a flick turns the card over, a hold lifts it so it can be dragged.
    Touch, in the hand: a double tap opens, a pull upward plays the card. */
-const HOLD_MS = 250;         // finger rest before a card comes loose
+const HOLD_MS = 120;         // finger rest before a card comes loose
 const HOLD_PILE_MS = 800;    // resting this much longer takes the whole pile
+const TAP_MS = 300;          // let go sooner than this and it was still a tap or a flick, even if the card had come loose
 const HOLD_SLOP = 10;        // px a resting finger may wander
 const FLICK_MS = 600;        // a swipe slower than this was meant as a drag
 const TWICE_MS = 380;        // two taps closer than this are a double tap
@@ -1764,6 +1776,10 @@ function onCardUp(e){
   try{ el.releasePointerCapture(d.pid); }catch(_){}
   unhookDrag();
   if(!c){ render(); return; }
+  if(d.started && d.wait && e.type === 'pointerup' && performance.now() - d.t0 < TAP_MS){
+    d.started = false; d.pile = null; deckEl.classList.remove('hot');
+    d.swiped = Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > HOLD_SLOP; render();
+  }
   if(!d.started){
     if(d.pile || e.type === 'pointercancel'){ render(); return; }
     if(d.swiped){
@@ -1959,7 +1975,7 @@ function openZoom(id){
     const head = document.createElement('div'), ctl = document.createElement('div');
     head.className = 'zhead'; ctl.className = 'zctl';
     head.innerHTML = '<button type="button" class="zbtn zx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
-    head.appendChild(f.querySelector('.pips'));
+    head.append(f.querySelector('.cardnum'), f.querySelector('.pips'));
     f.prepend(head);
     ctl.innerHTML = '<button type="button" class="zbtn" data-act="flip"><i>\u27F2</i><span>Turn over</span></button>'
       + '<button type="button" class="zbtn" data-act="rotate" title="Turn the card 90\u00B0 on the table" aria-label="Turn 90 degrees on the table"><span>90\u00B0</span></button>'
