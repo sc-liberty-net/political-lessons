@@ -227,29 +227,34 @@ body.boardon #felt>canvas{display:none}
 .front.multi::after{border-color:rgba(160,124,62,.48)}
 .back.multi::after{border-color:rgba(185,145,85,.4)}
 
-.pips{display:flex;gap:.26em;float:right;margin:0 0 .3em .5em;position:relative;z-index:1}
-.pips.wide{float:none;justify-content:flex-end;margin:0 0 .45em}
+/* The suits sit in the top right corner and the title's first line runs up beside them; its other lines pass underneath.
+   Three or four suits are drawn smaller to leave that line some room. */
+.pips{display:flex;gap:.26em;float:right;margin:0 0 -.3em .3em;position:relative;z-index:1}
+.pips.n3{gap:.14em}.pips.n3 .pip{width:1.72em;height:1.72em}.pips.n3 .pip svg{width:1.18em;height:1.18em}
+.pips.n4{gap:.1em}.pips.n4 .pip{width:1.5em;height:1.5em}.pips.n4 .pip svg{width:1.04em;height:1.04em}
+.pips.n3,.pips.n4{padding-top:.26em}
 .pip{
-  width:2.28em;height:2.28em;border-radius:50%;flex:0 0 auto;
+  width:2.1em;height:2.1em;border-radius:50%;flex:0 0 auto;
   display:flex;align-items:center;justify-content:center;color:#FCF9F2;
   box-shadow:0 1px 2px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.24);
 }
-.pip svg{width:1.52em;height:1.52em;display:block}
+.pip svg{width:1.42em;height:1.42em;display:block}
 .cbody{flex:1 1 auto;min-height:0;overflow:hidden;position:relative;z-index:1}
 .ctitle{
   font-family:var(--fx);font-weight:600;font-size:1.5em;line-height:1.1;
-  letter-spacing:-.005em;margin:0 0 .42em;overflow:hidden;text-wrap:balance;
+  letter-spacing:-.005em;margin:0 0 .42em;padding-top:.32em;text-wrap:pretty;
 }
-.trule{height:calc(1.02px / var(--zoom, 1));margin:0 0 .5em;position:relative;z-index:1;opacity:.75;clear:none}
-.clesson{white-space:pre-line;
+.trule{height:calc(1.02px / var(--zoom, 1));margin:0 0 .5em;position:relative;z-index:1;opacity:.75;clear:both}
+.clesson{white-space:pre-line;clear:both;      /* fitText() sets how many lines fit */
   font-family:var(--fy);font-size:1.1em;line-height:1.35;color:#2C3238;margin:0;
   overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;
 }
 .blabel{
-  font-size:.78em;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);
-  margin-bottom:.35em;
+  font-size:.7em;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);
+  margin-bottom:1.25em;padding-top:1.05em;white-space:nowrap;
 }
-.bbody{white-space:pre-line;
+.pips.n3~.blabel,.pips.n4~.blabel{clear:both;padding-top:1.3em;margin-bottom:.4em}
+.bbody{white-space:pre-line;clear:both;
   font-family:var(--fy);font-size:1.02em;line-height:1.38;color:#D2CEC5;margin:0;
   overflow:hidden;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;
 }
@@ -437,11 +442,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 .more svg{width:22px;height:22px;display:block}
 .more.pulse svg{animation:morepulse .9s ease-in-out 3}
 @keyframes morepulse{0%,100%{transform:none}50%{transform:translateY(3px) scale(1.5)}}
-#zoom .ctitle{font-size:25px;line-height:1.13;-webkit-line-clamp:unset;display:block;margin-bottom:11px}
+#zoom .ctitle{font-size:25px;line-height:1.13;-webkit-line-clamp:unset;display:block;margin-bottom:11px;padding-top:0;text-wrap:balance}
 #zoom .trule{margin-bottom:13px}
 #zoom .clesson{font-size:16.5px;line-height:1.45;-webkit-line-clamp:unset;display:block;overflow:visible}
 #zoom .bbody{font-size:15px;line-height:1.55;-webkit-line-clamp:unset;display:block;overflow:visible}
-#zoom .blabel{font-size:11px;margin-bottom:8px}
+#zoom .blabel{font-size:11px;letter-spacing:.16em;margin-bottom:8px;padding-top:0}
+#zoom .pips{padding-top:0}
 #zoom .cfoot{padding-top:12px}
 #zoom .cfoot .hint{display:none}
 #zoom .cardnum{font-size:12px}
@@ -1108,12 +1114,13 @@ function normalize(){
   for(const c of cards.values()) if(!c.n) c.n = ++max;
 }
 /* ============================ rendering ============================ */
+function keepEnd(t){ return /\s\S+\s\S+$/.test(t) ? t.replace(/\s(\S+)\s(\S+)$/, (m, a, b)=> a.length + b.length < 10 ? ' ' + a + '\u00A0' + b : m) : t; }      // no short word alone on a title's last line
+function gaps(t){ return t.replace(/\n[ \t]*(?=\n)/g, '\n<span class="gap">\u200B</span>'); }      // marks the blank lines, for fitText()
 function cardInner(c){
   const list = suitsOf(c);
   const multi = list.length > 1;
   const num = String(c.n).padStart(2,'0');
-  const tight = list.length <= 2 && String(c.title || '').length <= 17;
-  const pips = '<div class="pips'+(tight ? '' : ' wide')+'">'
+  const pips = '<div class="pips n'+Math.min(4, list.length)+'">'
     + list.map(k=>'<span class="pip" style="background:'+SUITS[k].color+'" title="'+SUITS[k].name+'">'+icon(k)+'</span>').join('')
     + '</div>';
   const edge = multi ? GOLD : mix(SUITS[list[0]].color, CREAM, .5);
@@ -1127,9 +1134,9 @@ function cardInner(c){
     + '<div class="face front'+(multi?' multi':'')+'" style="background:'+frontWash+';border-color:'+edge+'">'
       + '<div class="cbody">'
         + pips
-        + '<h3 class="ctitle">'+esc(c.title)+'</h3>'
+        + '<h3 class="ctitle">'+keepEnd(esc(c.title))+'</h3>'
         + '<div class="trule" style="background:'+ruleFill+'"></div>'
-        + '<p class="clesson">'+esc(c.lesson)+'</p>'
+        + '<p class="clesson">'+gaps(esc(c.lesson))+'</p>'
       + '</div>'
       + '<div class="cfoot"><span class="cardnum">'+num+'</span>'+hint+'</div>'
     + '</div>'
@@ -1137,7 +1144,7 @@ function cardInner(c){
       + '<div class="cbody">'
         + pips
         + '<div class="blabel">The Reality</div>'
-        + '<p class="bbody">'+esc(c.back || 'Nothing written on the back yet.')+'</p>'
+        + '<p class="bbody">'+gaps(esc(c.back || 'Nothing written on the back yet.'))+'</p>'
       + '</div>'
       + '<div class="cfoot"><span class="cardnum">'+num+'</span></div>'
     + '</div>'
@@ -1161,13 +1168,29 @@ function ensureNode(c, parent){
 }
 function removeNode(id){ const el = nodes.get(id); if(el){ el.remove(); nodes.delete(id); } if(selected===id) select(null); }
 
+/* Text too long for its card stops at the last whole line that fits, with an ellipsis. Measured once per size. */
+function fitText(els){
+  const stale = els.filter(([el, key])=> el.dataset.fit !== key), set = [];
+  for(const [el, key] of stale){
+    for(const p of el.querySelectorAll('.clesson,.bbody')){
+      const room = p.parentElement.clientHeight - p.offsetTop, line = parseFloat(getComputedStyle(p).lineHeight);
+      if(!(room > 0 && line > 0)) continue;
+      let n = Math.max(1, Math.floor(room/line + .04));
+      for(const g of p.querySelectorAll('.gap')) if(Math.floor((g.offsetTop - p.offsetTop)/line + .2) === n - 1) n = Math.max(1, n - 1);   // not on a blank line
+      set.push([p, n]);
+    }
+    el.dataset.fit = key;
+  }
+  set.forEach(([p, n])=>{ p.style.webkitLineClamp = n; });
+}
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ nodes.forEach(n=>{ n.dataset.fit = ''; }); render(); });
 function paint(el, c){
   const sig = sigOf(c);
   if(el.dataset.sig !== sig){
     const badge = el.querySelector('.pilecount');
     el.innerHTML = cardInner(c);
     if(badge) el.appendChild(badge);
-    el.dataset.sig = sig;
+    el.dataset.sig = sig; el.dataset.fit = '';
   }
   el.classList.toggle('down', !c.faceUp);
   el.classList.toggle('picked', selected === c.id);
@@ -1251,6 +1274,7 @@ function draw(){
     if(hand.children[i] !== el) hand.insertBefore(el, hand.children[i] || null);
   });
 
+  fitText([...tableCards, ...handCards].map(c=>[nodes.get(c.id), c.zone + metrics.cw]));
   syncLens();
   $('#cTable').textContent = tableCards.length;
   $('#cDeck').textContent = deckCards.length;
@@ -1422,6 +1446,7 @@ function showLens(box, id){
     b.style.left = (i < 0 ? 4 : bw/2 + (i - 1)*56) + 'px'; b.style.top = (i < 0 ? 4 : bh) + 'px';
   }
   box.hidden = false;
+  fitText([[k, 'lens' + Math.round(w)]]);
   if(fresh){
     box.style.setProperty('--from', clamp(own/w, .3, 1).toFixed(2));
     box.classList.remove('grow');
