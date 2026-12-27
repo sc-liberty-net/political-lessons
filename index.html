@@ -27,6 +27,7 @@
   --s-talent:#3F8A6E;
   --s-treasure:#8C63A0;
   --s-testimony:#3E7BB5;
+  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);      /* a sideways phone's notch */
   --cw:138px;
   --ch:198px;
   --hs:.72;                 /* size of a card in the hand, against one on the table */
@@ -488,17 +489,21 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   #deck{left:12px;bottom:12px}
   .btn{padding:5px 8px;font-size:10px}
 }
-/* Sideways, height is what's short: one row, and whatever Suits or Actions opens stays on a single line too. */
+/* Sideways, height is what's short: always one row. Suits or Actions opens in place of the title and counts. */
 @media (min-width:621px) and (max-height:480px){
-  .rail{padding:5px 14px;padding-top:calc(5px + env(safe-area-inset-top,0px));gap:6px 16px}
+  .rail{padding:4px max(14px,var(--sr)) 4px max(14px,var(--sl));padding-top:calc(4px + env(safe-area-inset-top,0px));gap:6px 16px;flex-wrap:nowrap}
+  body.showfilters .wordmark,body.showfilters .counts,body.showtools .wordmark,body.showtools .counts{display:none}
+  body.showfilters #bSuits,body.showtools #bMore{border-color:var(--brass-dim);color:#F0E4CC}
   .counts{order:0;width:auto}
   .rail>.btn{min-height:32px;padding:5px 13px}
   .rail>.btn+.btn{margin-left:-8px}
-  .filters,.tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .filters,.tools{order:-1;flex:1 1 0;width:auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .filters::-webkit-scrollbar,.tools::-webkit-scrollbar{display:none}
   .tools .btn{min-height:32px;padding:5px 13px}
   #zoom .card{width:min(390px, calc((100vh - 16px) * 0.697));width:min(390px, calc((100dvh - 16px) * 0.697))}
   #zoom .pip{flex-basis:42px;width:42px}
+  #deck{left:max(12px,var(--sl))}
+  #zoomctl,#looks{right:max(12px,var(--sr))}
   .zhead{margin-bottom:9px}
   #zoom .cardnum,.zbtn i{display:none}
   .zbtn{padding:0 10px}
@@ -658,8 +663,9 @@ let zoomId = null;
 const $  = (s,r)=> (r||document).querySelector(s);
 const table = $('#table'), viewport = $('#viewport'), surface = $('#surface'), hand = $('#hand'), deckEl = $('#deck');
 const felt = $('#felt');
-const WORLD = {w:2000, h:1200};       // the table: where cards may live. Its picture (design-lab/tables/engrave.html) uses the same numbers
-const VOID = 420;                     // the darker slate around it: how far past the table you may pan
+const ENGRAVED = {w:2000, h:1200};    // the engraved border, in the middle of the table
+const WORLD = {w:2800, h:1900};       // the table: where cards may live. Its picture (design-lab/tables/engrave.html) uses the same numbers
+const VOID = 260;                     // the darker slate around it: how far past the table you may pan
 const SURF = {w:WORLD.w + VOID*2, h:WORLD.h + VOID*2};
 const view = {x:0, y:0, z:1};
 surface.style.width  = SURF.w + 'px';
@@ -724,6 +730,7 @@ function measure(){
   metrics.cw = parseFloat(cs.getPropertyValue('--cw')) || 138;
   metrics.ch = parseFloat(cs.getPropertyValue('--ch')) || 198;
   metrics.hs = parseFloat(cs.getPropertyValue('--hs')) || .72;
+  metrics.notch = Math.max(parseFloat(cs.getPropertyValue('--sl')) || 0, parseFloat(cs.getPropertyValue('--sr')) || 0);
 }
 /* The strip along the bottom that belongs to the hand: a drop there goes into it. */
 function handRoom(){ return [...cards.values()].some(c=>c.zone === 'hand') ? metrics.ch*metrics.hs + 46 : 0; }
@@ -744,13 +751,21 @@ function syncCarry(){
   const r = table.getBoundingClientRect();
   $('#carry>div').style.transform = 'translate('+(r.left + view.x + VOID*view.z).toFixed(2)+'px,'+(r.top + view.y + VOID*view.z).toFixed(2)+'px) scale('+view.z.toFixed(4)+')';
 }
-/* Far enough out to see the whole table, even on a phone. */
-function minZoom(){ return Math.min(.32, table.getBoundingClientRect().width/(WORLD.w + 90)); }
+/* Out until the whole table shows, but never so far that it stops filling most of the screen (an upright phone). */
+function minZoom(){
+  const r = table.getBoundingClientRect(), a = r.width/(WORLD.w + 90), b = r.height/(WORLD.h + 110);
+  return Math.max(Math.min(a, b), .7*Math.max(r.width/WORLD.w, r.height/WORLD.h));
+}
+/* The dark ground past an edge never takes more than a fifth of the screen; the hand's strip is extra, so the table can clear it. */
 function clampView(){
-  const r = table.getBoundingClientRect();
-  const sw = SURF.w*view.z, sh = SURF.h*view.z;
-  view.x = sw <= r.width  ? (r.width  - sw)/2 : clamp(view.x, r.width  - sw, 0);
-  view.y = sh <= r.height ? (r.height - sh)/2 : clamp(view.y, r.height - sh, 0);
+  const r = table.getBoundingClientRect(), z = view.z;
+  const keep = (at, size, len, extra)=>{
+    const m = Math.min(VOID*z, size*.2), hi = m - VOID*z, lo = size - m - (VOID + len)*z;
+    const mid = (lo + hi)/2;                       // where a table smaller than the screen rests
+    return lo > hi ? clamp(at, mid - extra, mid) : clamp(at, lo - extra, hi);
+  };
+  view.x = keep(view.x, r.width, WORLD.w, 0);
+  view.y = keep(view.y, r.height, WORLD.h, handRoom());
 }
 function zoomAt(factor, cx, cy){
   const r = table.getBoundingClientRect();
@@ -773,17 +788,17 @@ function fitView(){
   });
   const pad = 70, bw = (x1-x0) + pad*2, bh = (y1-y0) + 190*2;   // tall enough to show the inscriptions
   view.z = clamp(Math.min(r.width/bw, high/bh), minZoom(), 1.25);
-  // where the cards stay readable, show the whole table standing clear of its surroundings
-  const whole = Math.min(r.width/(WORLD.w + 100), r.height/(WORLD.h + 110));
-  if(high === r.height && whole >= .56){ view.z = Math.min(whole, 1.25); x0 = y0 = 0; x1 = WORLD.w; y1 = WORLD.h + 24; }
+  // where the cards stay readable, open on the whole engraving with the slate running on past it
+  const whole = Math.min(r.width/(ENGRAVED.w + 60), r.height/(ENGRAVED.h + 60));
+  if(high === r.height && whole >= .52){ view.z = Math.min(whole, 1.25); x0 = y0 = 0; x1 = WORLD.w; y1 = WORLD.h; }
   view.x = r.width/2  - ((x0+x1)/2 + VOID)*view.z;
   view.y = high/2 - ((y0+y1)/2 + VOID)*view.z;
   clampView(); applyView(); saveView();
 }
-function saveView(){ try{ localStorage.setItem('political-lessons.view.2', JSON.stringify(view)); }catch(_){} }
+function saveView(){ try{ localStorage.setItem('political-lessons.view.3', JSON.stringify(view)); }catch(_){} }
 function loadView(){
   try{
-    const v = JSON.parse(localStorage.getItem('political-lessons.view.2') || 'null');
+    const v = JSON.parse(localStorage.getItem('political-lessons.view.3') || 'null');
     if(v && typeof v.z === 'number'){ view.x = v.x; view.y = v.y; view.z = clamp(v.z, minZoom(), 1.9); return true; }
   }catch(_){}
   return false;
@@ -892,7 +907,7 @@ function defaultPlace(c, i){
   c.fy = clamp(y / s.h, 0, 1);
   c.rot = 0; c.faceUp = true; c.z = ++nextZ; c.ord = i;
 }
-/* A layout saved on a table of another size (2600 by 1800 until 2026-12-27) keeps its arrangement on this one. */
+/* A layout saved on a table of another size (2600 by 1800, then 2000 by 1200, until 2026-12-27) keeps its arrangement on this one. */
 function refit(L){
   if(!L || !L.byId || (L.w === WORLD.w && L.h === WORLD.h)) return L;
   const s = span(), byId = {};
@@ -1195,7 +1210,7 @@ function draw(){
 
   // the fan: evenly spaced along a circle, so the middle card stands highest and the ends lean out
   const n = handCards.length, hw = metrics.cw*metrics.hs, W = window.innerWidth;
-  const room = W - (W > 900 || (W > 620 && window.innerHeight <= 480) ? 2*(metrics.cw + 60) : 34) - hw;
+  const room = W - (W > 900 || (W > 620 && window.innerHeight <= 480) ? 2*(metrics.cw + 60 + metrics.notch) : 34) - hw;
   const gap = n > 1 ? Math.min(hw*.62, room/(n-1)) : 0;
   let turn = n > 1 ? Math.min(3.6, 20/(n-1)) : 0;
   // a full hand leans less, so its end cards never dip below the screen or poke out of its sides
@@ -1749,11 +1764,15 @@ $('#bShuffle').addEventListener('click', shuffle);
 $('#bDeal').addEventListener('click', ()=> deal(5));
 $('#bGather').addEventListener('click', gather);
 $('#bTidy').addEventListener('click', tidy);
+function oneRow(){ return innerWidth > 620 && innerHeight <= 480; }
+function closeStrip(k, b){ document.body.classList.remove(k); $(b).setAttribute('aria-expanded', 'false'); }
 $('#bSuits').addEventListener('click', e=>{
+  if(oneRow()) closeStrip('showtools', '#bMore');
   const on = document.body.classList.toggle('showfilters');
   e.currentTarget.setAttribute('aria-expanded', on ? 'true' : 'false');
 });
 $('#bMore').addEventListener('click', e=>{
+  if(oneRow()) closeStrip('showfilters', '#bSuits');
   const on = document.body.classList.toggle('showtools');
   e.currentTarget.setAttribute('aria-expanded', on ? 'true' : 'false');
 });
