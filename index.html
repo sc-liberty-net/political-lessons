@@ -478,25 +478,16 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 #zoom .cfoot .hint{display:none}
 #zoom .cardnum{font-size:17px;line-height:1;margin:0 auto 0 0}
 #zoom .front::after,#zoom .back::after{inset:9px}
-/* The card's own buttons, in the card's own ink: close at the top left (the suits have the right), the rest along the foot. */
-#zoom .cfoot{align-items:center;gap:8px;position:relative;z-index:2}
-.zctl{display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:center}
-.zbtn{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;
-  min-width:36px;height:36px;padding:0 11px;border-radius:18px;font-size:14px;line-height:1;white-space:nowrap;
-  border:1px solid rgba(36,42,47,.26);color:#3B4349;background:rgba(255,255,255,.28);transition:.12s;
-}
-.zbtn span{font-family:var(--fy);font-size:15px}
-.zbtn.zx{width:40px;height:40px;padding:0;margin-left:-6px;border-radius:50%}
-.zbtn.zx svg{width:17px;height:17px;display:block}
-.back .zbtn{border-color:rgba(255,255,255,.24);color:#E2DDD2;background:rgba(255,255,255,.06)}
-@media (hover:hover) and (pointer:fine){.zbtn:hover{border-color:var(--brass);color:#7A5B2A}.back .zbtn:hover{border-color:var(--brass);color:#F0D9AE}}
-.zbtn:active{transform:translateY(1px)}
-@media (max-width:620px){
-  .zbtn{height:44px;min-width:44px;border-radius:22px}
-  .zbtn.zx{width:44px;height:44px}
-}
-@media (max-width:350px){.zbtn i{display:none}}
+/* The open card carries the same symbol buttons as a selected card, on the same corners; --bx and --by say how far in from the corner. */
+#zoom .card{--bx:10px;--by:10px}
+#zoom .lbtn{width:44px;height:44px;margin:-22px 0 0 -22px;z-index:5}
+#zoom .lbtn svg{width:23px;height:23px}
+#zoom .lbtn[data-act="close"]{left:var(--bx);top:var(--by)}
+#zoom .lbtn[data-act="deck"]{left:var(--bx);top:calc(100% - var(--by))}
+#zoom .lbtn[data-act="rotate"]{left:50%;top:calc(100% - var(--by))}
+#zoom .lbtn[data-act="flip"]{left:calc(100% - var(--bx));top:calc(100% - var(--by))}
+#zoom .cfoot{align-items:center;position:relative;z-index:2}
+#zoom .more{margin:-8px 14px -8px auto}      /* clear of the flip button */
 
 /* With a mouse, on a full-size window, the open card is as tall as the window allows and everything on it grows in step. */
 @media (hover:hover) and (pointer:fine) and (min-width:700px) and (min-height:600px){
@@ -512,10 +503,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   #zoom .bbody{font-size:calc(14.5*var(--u))}
   #zoom .blabel{font-size:calc(10.5*var(--u));margin-bottom:calc(8*var(--u))}
   #zoom .cardnum{font-size:calc(18*var(--u))}
-  .zbtn{height:44px;border-radius:22px;padding:0 17px}
-  .zbtn span{font-size:18px}
-  .zbtn.zx{width:46px;height:46px}
-  .zctl{gap:9px}
+  #zoom .lbtn{width:48px;height:48px;margin:-24px 0 0 -24px}
+  #zoom .lbtn svg{width:25px;height:25px}
 }
 
 /* First-visit help, touch screens only. */
@@ -573,8 +562,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   #deck{left:max(12px,var(--sl))}
   #zoomctl,#looks{right:max(12px,var(--sr))}
   .zhead{margin-bottom:9px}
-  .zbtn i{display:none}
-  .zbtn{padding:0 10px}
+  #zoom .card{--bx:-8px;--by:16px}      /* no room above or below the card, plenty beside it */
 }
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.01ms !important;transition-duration:.01ms !important}
@@ -1497,6 +1485,14 @@ const LENS_BTN = {
 /* three cards fanned from one point, each lying over the last */
 const HAND_ITEM = ['hand', 'Add To Hand', [-30, 0, 30].map(a=>'<rect x="7.800" y="3" width="8.400" height="12.500" rx="1.300" fill="#23282D" stroke-width="1.700" transform="rotate(' + a + ' 12 21)"/>').join('')];
 function symbol(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
+function addButtons(box, set){
+  for(const a in set){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lbtn'; b.dataset.act = a; b.title = set[a][0]; b.setAttribute('aria-label', set[a][0]);
+    b.innerHTML = symbol(set[a][1]);
+    box.appendChild(b);
+  }
+}
 function lensCard(box, c){
   if(box.dataset.id !== c.id){
     box.dataset.id = c.id;
@@ -1504,12 +1500,7 @@ function lensCard(box, c){
     const k = box.firstChild; k.dataset.sig = sigOf(c);
     if(box.id === 'pin'){
       k.addEventListener('pointerdown', onCardDown);
-      for(const a in LENS_BTN){
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'lbtn'; b.dataset.act = a; b.title = LENS_BTN[a][0]; b.setAttribute('aria-label', LENS_BTN[a][0]);
-        b.innerHTML = symbol(LENS_BTN[a][1]);
-        box.appendChild(b);
-      }
+      addButtons(box, LENS_BTN);
     }
   }
   return box.firstChild;
@@ -1996,20 +1987,16 @@ function openZoom(id){
     const body = f.querySelector('.cbody'), b = document.createElement('button');
     b.type = 'button'; b.className = 'more'; b.setAttribute('aria-label', 'More below');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg>';
-    const head = document.createElement('div'), ctl = document.createElement('div');
-    head.className = 'zhead'; ctl.className = 'zctl';
-    head.innerHTML = '<button type="button" class="zbtn zx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
+    const head = document.createElement('div');
+    head.className = 'zhead';
     head.append(f.querySelector('.cardnum'), f.querySelector('.pips'));
     f.prepend(head);
-    ctl.innerHTML = '<button type="button" class="zbtn" data-act="flip"><i>\u27F2</i><span>Turn over</span></button>'
-      + '<button type="button" class="zbtn" data-act="rotate" title="Turn the card 90\u00B0 on the table" aria-label="Turn 90 degrees on the table"><span>90\u00B0</span></button>'
-      + '<button type="button" class="zbtn" data-act="deck"><span>To stock</span></button>';
-    f.querySelector('.cfoot').appendChild(ctl);
     b.addEventListener('click', ()=> body.scrollBy({top:body.clientHeight*.8, behavior:'smooth'}));
     b.addEventListener('animationend', ()=> b.classList.remove('pulse'));
     body.addEventListener('scroll', syncMore, {passive:true});
     f.querySelector('.cfoot').appendChild(b);
   });
+  addButtons(z.firstChild, LENS_BTN);
   syncMore(); pulseMore(250);
 }
 /* The arrow at the foot of an open card: there while text remains below, and it pulses three times when a side comes up. */
@@ -2037,7 +2024,7 @@ function zoomFlip(){
 }
 function closeZoom(){ $('#zoom').hidden = true; $('#zoom').innerHTML = ''; zoomId = null; }
 $('#zoom').addEventListener('click', e=>{
-  const b = e.target.closest('.zbtn');
+  const b = e.target.closest('.lbtn');
   if(!b || performance.now() - openedAt < 350) return;   // the second half of a double tap
   const act = b.dataset.act, id = zoomId;
   if(act === 'flip') zoomFlip();
