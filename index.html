@@ -29,6 +29,7 @@
   --s-testimony:#3E7BB5;
   --cw:138px;
   --ch:198px;
+  --hs:.72;                 /* size of a card in the hand, against one on the table */
   --fx:'Fraunces',Georgia,serif;
   --fy:'Newsreader',Georgia,serif;
   --fm:'IBM Plex Mono',ui-monospace,Menlo,monospace;
@@ -48,7 +49,7 @@ body{
 }
 input,textarea{-webkit-user-select:text;user-select:text}
 @media (hover:hover) and (pointer:fine){#zoom .cbody{-webkit-user-select:text;user-select:text}}
-#app{height:100%;display:flex;flex-direction:column;min-height:0}
+#app{position:relative;height:100%;display:flex;flex-direction:column;min-height:0}
 
 /* ---------- rail ---------- */
 .rail{
@@ -95,6 +96,16 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 .chip svg{width:14px;height:14px;display:block;flex:0 0 auto}
 .chip[aria-pressed="true"]{color:#0F1316;border-color:transparent}
 .chip.dimmed{opacity:.42}
+.chip{flex:0 0 auto;white-space:nowrap}      /* always their own size, however wide the window */
+/* What a suit covers: a line hanging under the bar, in place of a browser tooltip. */
+#suitnote{
+  position:absolute;left:var(--nx,16px);top:100%;max-width:min(660px,calc(100% - var(--nx,16px) - 12px));
+  padding:7px 14px 9px;border-radius:0 0 8px 8px;background:var(--rail);border:1px solid #1E2227;border-top:0;
+  box-shadow:0 8px 18px rgba(0,0,0,.35);font-family:var(--fy);font-size:16px;line-height:1.35;color:#D9D5CC;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s,visibility 0s .14s;
+}
+#suitnote.on{opacity:1;visibility:visible;transition:opacity .14s}
+#suitnote b{font-weight:500;color:#F3EEE3;margin-right:.5em}
 
 /* ---------- table ---------- */
 #viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
@@ -163,16 +174,22 @@ body.boardon #felt>canvas{display:none}
   cursor:grab;touch-action:none;
   --shade:0 5px 13px rgba(0,0,0,.42);
 }
-.card.settling{animation:settle .15s cubic-bezier(.22,.85,.3,1)}
+/* These two grow the card's inside, not the card: growing the placed element also grows its distance from the
+   table's corner, which slid it down and to the right. */
+.card.settling .flip{animation:settle .15s cubic-bezier(.22,.85,.3,1)}
 @keyframes settle{from{scale:1.03}to{scale:1}}
 .card.turning{transition:transform .26s cubic-bezier(.2,.9,.3,1.15)}
 /* A finger resting on a card: it swells until it comes loose and can be dragged. */
-.card.arming{scale:1.07;transition:scale .8s ease-in .2s}
+.card.arming .flip{scale:1.07;transition:scale .8s ease-in .2s}
 .card.lifted{
   cursor:grabbing;
   --shade:0 20px 30px rgba(0,0,0,.5);
   z-index:9000 !important;
 }
+/* A carried card is drawn on its own layer above everything, so it never slips under the hand or the bar. */
+#carry{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:70}
+#carry>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.card.away{opacity:0}
 .card.muted{opacity:.3;--shade:0 0 0 transparent;pointer-events:none}
 .card.instack{--shade:0 1px 1px rgba(0,0,0,.3)}
 @media (hover:hover) and (pointer:fine){
@@ -282,7 +299,7 @@ body.boardon #felt>canvas{display:none}
 #deck .n{font-family:var(--fx);font-size:30px;color:#E7DCC6;position:relative;font-variant-numeric:tabular-nums}
 #deck .lbl{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);position:relative}
 #deck.dry .top,#deck.dry .slab{opacity:.28}
-#deck.dry{cursor:default}
+#deck.dry{cursor:default;pointer-events:none}      /* an empty stock must not block the card under it */
 body.backon #deck .top{background:var(--back) center/100% 100%;border-color:rgba(0,0,0,.5)}
 body.backon #deck .slab{background:linear-gradient(160deg,#e2cb98,#b89f68);border-color:#7d6a40;opacity:1}
 body.backon #deck.dry .slab{opacity:0}
@@ -290,7 +307,7 @@ body.backon #deck .top::before,body.backon #deck .lbl{display:none}
 body.backon #deck .n{position:absolute;right:-9px;top:-11px;min-width:32px;height:32px;padding:0 7px;border-radius:16px;display:grid;place-items:center;font-size:16px;background:#1b1e23;border:1px solid var(--brass);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 
 /* ---------- look: table and card back ---------- */
-#looks{position:absolute;right:12px;top:12px;z-index:53;width:min(292px,calc(100% - 24px));padding:12px 14px 14px;border-radius:10px;background:#23282D;border:1px solid var(--brass-dim);box-shadow:0 12px 34px rgba(0,0,0,.5)}
+#looks{position:absolute;right:12px;top:12px;z-index:54;width:min(292px,calc(100% - 24px));padding:12px 14px 14px;border-radius:10px;background:#23282D;border:1px solid var(--brass-dim);box-shadow:0 12px 34px rgba(0,0,0,.5)}
 #looks p{margin:0 0 6px;font-family:var(--fy);font-size:15px;color:#CFC8B8}
 #looks div{display:flex;gap:6px}
 #looks div+p{margin-top:12px}
@@ -307,46 +324,42 @@ body.backon #deck .n{position:absolute;right:-9px;top:-11px;min-width:32px;heigh
 #deck.hot .top{box-shadow:0 0 0 2px var(--brass),0 14px 22px rgba(0,0,0,.34)}
 
 /* ---------- hand ---------- */
+/* No tray: the cards float over the table, fanned along a shallow arc that draw() works out. */
 #handbar{
-  flex:0 0 auto;position:relative;z-index:55;
-  background:linear-gradient(#333940,#262B31);
-  border-top:1px solid rgba(185,145,85,.32);
-  box-shadow:0 -8px 22px rgba(0,0,0,.34);
-  padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));
-  display:flex;align-items:center;gap:12px;min-height:46px;
+  position:absolute;left:0;right:0;bottom:0;z-index:55;pointer-events:none;
+  height:calc(var(--ch) * var(--hs) + 46px + env(safe-area-inset-bottom,0px));
 }
-#handbar .hlabel{
-  font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);
-  writing-mode:vertical-rl;transform:rotate(180deg);align-self:stretch;
-  display:flex;align-items:center;flex:0 0 auto;
+#handbar::before{
+  content:'';position:absolute;inset:0;opacity:0;transition:opacity .16s;
+  background:radial-gradient(46% 92% at 50% 100%,rgba(205,166,102,.42),rgba(185,145,85,0));
 }
-#hand{
-  display:flex;align-items:flex-end;gap:0;flex:1 1 auto;min-width:0;
-  overflow-x:auto;overflow-y:hidden;padding:4px 6px 2px;
-  scrollbar-width:thin;-webkit-overflow-scrolling:touch;
-  overscroll-behavior-x:contain;
+#handcue{
+  position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;
+  font-family:var(--fy);font-size:17px;color:#E9DCC2;opacity:0;transition:opacity .16s;
 }
-#hand .card{touch-action:pan-x}
+body.carrying #handbar::before{opacity:.45}
+body.carrying #handbar.hot::before{opacity:1}
+body.carrying:not(.handopen) #handcue{opacity:.8}
+#hand{position:absolute;left:50%;bottom:calc(27px + env(safe-area-inset-bottom,0px));width:0;height:0}
 #hand .card{
-  position:relative;flex:0 0 auto;margin-right:calc(var(--cw) * -.42);
-  transition:transform .17s cubic-bezier(.2,.8,.3,1);
-  transform-origin:50% 100%;
+  left:calc(var(--cw) * var(--hs) / -2);bottom:0;top:auto;pointer-events:auto;touch-action:none;
+  width:calc(var(--cw) * var(--hs));height:calc(var(--ch) * var(--hs));
+  transform:translate(var(--hx,0px),var(--hy,0px)) rotate(var(--ha,0deg));
+  transform-origin:50% 100%;transition:transform .2s cubic-bezier(.2,.8,.3,1);
+  --shade:0 3px 9px rgba(0,0,0,.42);
 }
+#hand .face{font-size:calc(var(--cw) * var(--hs) / 13)}
 @media (hover:hover) and (pointer:fine){
   #hand .card:hover{
-    transform:translateY(-10px) scale(1.12);z-index:60;
+    transform:translate(var(--hx,0px),var(--hy,0px)) scale(1.3);z-index:60;
     --shade:0 14px 24px rgba(0,0,0,.45);
   }
 }
-#hand .card:last-child{margin-right:0}
-#hand:empty::after{
-  content:'Hand empty \2014 draw from the stock';
-  font-size:11px;letter-spacing:.06em;color:#818990;padding:12px 2px;
+/* Where the fan would meet the stock and the zoom buttons, those step up out of its way. */
+@media (max-width:900px){
+  body.handopen #deck,body.handopen #zoomctl{bottom:calc(var(--ch) * var(--hs) + 56px + env(safe-area-inset-bottom,0px))}
 }
-body.handopen #hand{padding-top:30px}
-body.handopen #handbar{min-height:calc(var(--ch) * .62 + 50px)}
-#hand .card{height:calc(var(--ch) * .62);width:calc(var(--cw) * .62)}
-#hand .face{font-size:calc(var(--cw) * .62 / 13)}
+body.handopen #toast{bottom:calc(var(--ch) * var(--hs) + 60px + env(safe-area-inset-bottom,0px))}
 
 /* ---------- overlays ---------- */
 .veil{
@@ -379,18 +392,21 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 .sheetfoot .left{margin-right:auto}
 
 #zoom{align-items:center}
-.zwrap{display:flex;flex-direction:column;align-items:center;gap:14px;max-height:100%}
 #zoom .card{
   position:relative;flex:0 0 auto;cursor:default;
   aspect-ratio:138 / 198;height:auto;
-  width:min(390px, 92vw, calc((100vh - 148px) * 0.697));
-  width:min(390px, 92vw, calc((100dvh - 148px) * 0.697));
+  width:min(390px, 92vw, calc((100vh - 40px) * 0.697));
+  width:min(390px, 92vw, calc((100dvh - 40px) * 0.697));
   --shade:0 26px 54px rgba(0,0,0,.6);
 }
+/* A sideways flick turns an open card over; up and down still scrolls its text. */
+#zoom{touch-action:none}
+#zoom .card,#zoom .card *{touch-action:pan-y}
 #zoom .face{font-size:13px;padding:20px 22px 16px}
-#zoom .pips{gap:9px;margin-bottom:17px}
-#zoom .pip{width:52px;height:52px}
-#zoom .pip svg{width:34px;height:34px}
+.zhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto;margin-bottom:15px;position:relative;z-index:2}
+#zoom .pips{float:none;flex:0 1 auto;min-width:0;justify-content:flex-end;gap:9px;margin:0}
+#zoom .pip{flex:0 1 52px;width:52px;height:auto;aspect-ratio:1;min-width:0}
+#zoom .pip svg{width:65%;height:65%}
 #zoom .cbody{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 #zoom .cbody::-webkit-scrollbar{display:none}
 .more{
@@ -412,22 +428,25 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 #zoom .cfoot .hint{display:none}
 #zoom .cardnum{font-size:12px}
 #zoom .front::after,#zoom .back::after{inset:9px}
-.zctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+/* The card's own buttons, in the card's own ink: close at the top left (the suits have the right), the rest along the foot. */
+#zoom .cfoot{align-items:center;gap:8px;position:relative;z-index:2}
+.zctl{display:flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:center}
 .zbtn{
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  min-width:42px;height:42px;padding:0 13px;border-radius:21px;
-  border:1px solid #545B62;background:linear-gradient(#434A51,#373D44);
-  color:#D9D5CC;font-size:16px;line-height:1;
-  box-shadow:0 2px 6px rgba(0,0,0,.4);transition:.12s;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;
+  min-width:36px;height:36px;padding:0 11px;border-radius:18px;font-size:14px;line-height:1;white-space:nowrap;
+  border:1px solid rgba(36,42,47,.26);color:#3B4349;background:rgba(255,255,255,.28);transition:.12s;
 }
-.zbtn span{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
-@media (hover:hover) and (pointer:fine){.zbtn:hover{border-color:var(--brass);color:#F3EEE3}}
+.zbtn span{font-family:var(--fy);font-size:15px}
+.zbtn.zx{width:40px;height:40px;padding:0;margin-left:-6px;border-radius:50%}
+.zbtn.zx svg{width:17px;height:17px;display:block}
+.back .zbtn{border-color:rgba(255,255,255,.24);color:#E2DDD2;background:rgba(255,255,255,.06)}
+@media (hover:hover) and (pointer:fine){.zbtn:hover{border-color:var(--brass);color:#7A5B2A}.back .zbtn:hover{border-color:var(--brass);color:#F0D9AE}}
 .zbtn:active{transform:translateY(1px)}
-.zbtn.primary{background:linear-gradient(#6C5734,#54432A);border-color:#9A7A45;color:#F3E7CE}
 @media (max-width:620px){
-  .zwrap{gap:11px;width:auto}
-  .zbtn{height:44px;min-width:44px}
+  .zbtn{height:44px;min-width:44px;border-radius:22px}
+  .zbtn.zx{width:44px;height:44px}
 }
+@media (max-width:350px){.zbtn i{display:none}}
 
 /* First-visit help, touch screens only. */
 #tips{
@@ -440,7 +459,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
 #tips p{margin:0}
 #tips b{color:#E7C68F;font-weight:500}
 #tips .btn{display:block;font-family:var(--fm);margin:10px 0 0 auto;padding:8px 14px}
-@media (pointer:coarse){#zoom [data-act="rotate"]{display:none}}   /* a flick does this */
+@media (pointer:coarse){#zoom [data-act="rotate"]{display:none}}   /* touch turns cards over, not sideways */
 
 #toast{
   position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));
@@ -460,8 +479,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
   .tools{display:none;order:10;width:100%;margin-left:0}
   body.showfilters .filters{display:flex}
   body.showtools .tools{display:flex}
-  .tools .btn{flex:1 1 auto;justify-content:center}
-  .chip{flex:1 1 auto;justify-content:center}
+  body:not(.showfilters) #suitnote{display:none}
   .rail{padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));gap:8px}
   .wordmark b{font-size:16px}
   .counts{font-size:9.5px;gap:14px;order:8;width:100%}
@@ -487,6 +505,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
     <button class="btn compactonly" id="bSuits" aria-expanded="false">Suits</button>
     <button class="btn compactonly" id="bMore" aria-expanded="false">Actions</button>
     <div class="filters" id="filters"></div>
+    <div id="suitnote" aria-hidden="true"></div>
     <div class="tools">
       <button class="btn" id="bShuffle" title="Shuffle the stock (S)">Shuffle</button>
       <button class="btn" id="bDeal" title="Deal five cards to your hand">Deal 5</button>
@@ -516,8 +535,8 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
       <div id="lookBack"></div>
     </div>
     <div id="tips" hidden>
-      <p><b>Tap</b> a card to open it.</p>
-      <p><b>Flick</b> it to turn it sideways.</p>
+      <p><b>Double-tap</b> a card to open it, and again to close it.</p>
+      <p><b>Flick</b> it to turn it over.</p>
       <p><b>Hold</b> it for a second, then drag it anywhere.</p>
       <button class="btn primary" id="tipsOk" type="button">Got it</button>
     </div>
@@ -527,11 +546,9 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
     </div>
   </main>
 
-  <div id="handbar">
-    <div class="hlabel">Hand</div>
-    <div id="hand"></div>
-  </div>
+  <div id="handbar"><span id="handcue" aria-hidden="true">Your hand</span><div id="hand"></div></div>
 </div>
+<div id="carry" aria-hidden="true"><div></div></div>
 
 <div class="veil" id="zoom" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -619,7 +636,7 @@ let drag = null;
 let filter = new Set();
 let soundOn = true;
 let store = null;
-let metrics = {cw:138, ch:198};
+let metrics = {cw:138, ch:198, hs:.72};
 let zoomId = null;
 
 const $  = (s,r)=> (r||document).querySelector(s);
@@ -691,7 +708,11 @@ function measure(){
   const cs = getComputedStyle(document.documentElement);
   metrics.cw = parseFloat(cs.getPropertyValue('--cw')) || 138;
   metrics.ch = parseFloat(cs.getPropertyValue('--ch')) || 198;
+  metrics.hs = parseFloat(cs.getPropertyValue('--hs')) || .72;
 }
+/* The strip along the bottom that belongs to the hand: a drop there goes into it. */
+function handRoom(){ return [...cards.values()].some(c=>c.zone === 'hand') ? metrics.ch*metrics.hs + 46 : 0; }
+function overHandAt(y){ return y > table.getBoundingClientRect().bottom - Math.max(76, handRoom()); }
 function span(){ return {w: WORLD.w - metrics.cw, h: WORLD.h - metrics.ch}; }
 function toWorld(cx, cy){          // coordinates on the felt
   const r = table.getBoundingClientRect();
@@ -701,6 +722,12 @@ let shownZoom = 0;
 function applyView(){
   if(shownZoom !== view.z){ shownZoom = view.z; surface.style.setProperty('--zoom', Math.min(1, view.z).toFixed(4)); }   // thin rules stay a full pixel
   surface.style.transform = 'translate('+view.x.toFixed(2)+'px,'+view.y.toFixed(2)+'px) scale('+view.z.toFixed(4)+')';
+  if(drag) syncCarry();
+}
+/* The layer for carried cards lies exactly over the felt, so a card keeps its coordinates on it. */
+function syncCarry(){
+  const r = table.getBoundingClientRect();
+  $('#carry>div').style.transform = 'translate('+(r.left + view.x + VOID*view.z).toFixed(2)+'px,'+(r.top + view.y + VOID*view.z).toFixed(2)+'px) scale('+view.z.toFixed(4)+')';
 }
 function clampView(){
   const r = table.getBoundingClientRect();
@@ -717,7 +744,7 @@ function zoomAt(factor, cx, cy){
   clampView(); applyView(); saveView();
 }
 function fitView(){
-  const r = table.getBoundingClientRect();
+  const r = table.getBoundingClientRect(), high = r.height - handRoom();
   const t = [...cards.values()].filter(c=>c.zone==='table');
   const sp = span();
   let x0 = WORLD.w, y0 = WORLD.h, x1 = 0, y1 = 0;
@@ -728,9 +755,9 @@ function fitView(){
     x1 = Math.max(x1, x + metrics.cw); y1 = Math.max(y1, y + metrics.ch);
   });
   const pad = 70, bw = (x1-x0) + pad*2, bh = (y1-y0) + 190*2;   // tall enough to show the inscriptions
-  view.z = clamp(Math.min(r.width/bw, r.height/bh), 0.32, 1.25);
+  view.z = clamp(Math.min(r.width/bw, high/bh), 0.32, 1.25);
   view.x = r.width/2  - ((x0+x1)/2 + VOID)*view.z;
-  view.y = r.height/2 - ((y0+y1)/2 + VOID)*view.z;
+  view.y = high/2 - ((y0+y1)/2 + VOID)*view.z;
   clampView(); applyView(); saveView();
 }
 function saveView(){ try{ localStorage.setItem('political-lessons.view', JSON.stringify(view)); }catch(_){} }
@@ -1130,14 +1157,22 @@ function draw(){
     setBadge(el, top && grp && grp.length > 1 ? grp.length : 0);
   });
 
-  handCards.forEach(c=>{
-    const el = ensureNode(c, hand);
+  // the fan: evenly spaced along a circle, so the middle card stands highest and the ends lean out
+  const n = handCards.length, hw = metrics.cw*metrics.hs, W = window.innerWidth;
+  const room = W - (W > 900 ? 2*(metrics.cw + 60) : 34) - hw;
+  const gap = n > 1 ? Math.min(hw*.62, room/(n-1)) : 0, turn = n > 1 ? Math.min(3.6, 20/(n-1)) : 0;
+  const R = turn ? gap/(turn*Math.PI/180) : 0;
+  handCards.forEach((c,i)=>{
+    const el = ensureNode(c, hand), a = (i - (n-1)/2)*turn, rad = a*Math.PI/180;
     paint(el, c);
     el.style.transform = '';
     el.style.zIndex = '';
+    el.style.setProperty('--hx', (R*Math.sin(rad)).toFixed(1)+'px');
+    el.style.setProperty('--hy', (R*(1-Math.cos(rad))).toFixed(1)+'px');
+    el.style.setProperty('--ha', a.toFixed(2)+'deg');
     el.classList.remove('instack');
     setBadge(el, 0);
-    hand.appendChild(el);
+    if(hand.children[i] !== el) hand.insertBefore(el, hand.children[i] || null);
   });
 
   $('#cTable').textContent = tableCards.length;
@@ -1252,17 +1287,38 @@ function rotate(id){
 
 /* ============================ dragging ============================
    Mouse: press and move drags at once; a click opens.
-   Touch, on the table: a tap opens, a flick turns the card 90 degrees, a hold lifts it so it can be dragged.
-   Touch, in the hand: sideways scrolls the tray, upward plays the card. */
+   Touch, on the table: a double tap opens, a flick turns the card over, a hold lifts it so it can be dragged.
+   Touch, in the hand: a double tap opens, a pull upward plays the card. */
 const HOLD_MS = 1000;        // finger rest before a card comes loose
 const HOLD_PILE_MS = 800;    // resting this much longer takes the whole pile
 const HOLD_SLOP = 10;        // px a resting finger may wander
 const FLICK_MS = 600;        // a swipe slower than this was meant as a drag
+const TWICE_MS = 380;        // two taps closer than this are a double tap
+let lastTap = {id:null, t:0};
+
+/* The carried card is a copy on the top layer; the real one stays put, unseen, so the finger never loses it. */
+function ghost(o){
+  const n = nodes.get(o.id);
+  if(!n || n.classList.contains('away')) return;
+  syncCarry();
+  const g = n.cloneNode(true);
+  g.classList.remove('arming','settling','turning','instack');
+  g.classList.add('lifted');
+  $('#carry>div').appendChild(g);
+  n.classList.add('away');
+  document.body.classList.add('carrying');
+}
+function dropGhosts(){
+  $('#carry>div').textContent = '';
+  document.querySelectorAll('.card.away').forEach(n=>n.classList.remove('away'));
+  document.body.classList.remove('carrying');
+  $('#handbar').classList.remove('hot');
+}
 
 function takePile(grp){
   if(!drag || (drag.started && !drag.wait)) return;
   drag.pile = grp;
-  grp.forEach(o=>{ const n2 = nodes.get(o.id); if(n2){ n2.classList.add('lifted'); n2.classList.remove('instack'); } });
+  grp.forEach(ghost);
   sfxLift(); buzz();
   toast('Holding all ' + grp.length + ' cards.');
 }
@@ -1280,7 +1336,7 @@ function lift(c){
   try{ drag.el.setPointerCapture(drag.pid); }catch(_){}
   c.z = ++nextZ;
   drag.el.classList.remove('settling','arming','turning');
-  drag.el.classList.add('lifted');
+  ghost(c);
   sfxLift();
   render();
 }
@@ -1290,6 +1346,7 @@ function unhookDrag(){
   window.removeEventListener('pointercancel', onCardUp);
   clearTimeout(drag.holdT);
   drag.el.classList.remove('arming');
+  dropGhosts();
   drag = null;
 }
 /* A second finger means a pinch, so the first finger lets go of its card. */
@@ -1310,12 +1367,11 @@ function onCardDown(e){
   if(drag) return;
   e.preventDefault();
   if(e.pointerType === 'touch' && pans.size){ pans.set(e.pointerId, {x:e.clientX, y:e.clientY}); startPinch(); return; }
-  const trect = table.getBoundingClientRect();
   const w0 = toWorld(e.clientX, e.clientY);
   const sp0 = span();
   const curX = clamp(c.fx||0,0,1)*sp0.w, curY = clamp(c.fy||0,0,1)*sp0.h;
   drag = {
-    id:c.id, el, started:false, pid:e.pointerId, trect,
+    id:c.id, el, started:false, pid:e.pointerId,
     sx:e.clientX, sy:e.clientY, lastX:e.clientX, tilt:0, touch:(e.pointerType === 'touch'),
     offX:(c.zone === 'table' ? w0.x - curX : metrics.cw/2),
     offY:(c.zone === 'table' ? w0.y - curY : metrics.ch/2),
@@ -1353,24 +1409,24 @@ function onCardMove(e){
       return;
     }
     if(dx + dy < (drag.touch ? 9 : 5)) return;
-    if(drag.touch && c.zone === 'hand' && dx > dy){ return; }   // let the tray scroll
+    if(drag.touch && c.zone === 'hand' && dx > dy){ return; }   // sideways along the hand is not a play
     lift(c);
   } else if(drag.wait && !drag.pile && Math.hypot(dx, dy) > HOLD_SLOP) clearTimeout(drag.holdT);
-  const s = span();
   const w = toWorld(e.clientX, e.clientY);
-  const x = clamp(w.x - drag.offX, 0, s.w);
-  const y = clamp(w.y - drag.offY, 0, s.h);
+  const x = w.x - drag.offX, y = w.y - drag.offY;      // free to leave the felt; the drop brings it back on
   drag.x = x; drag.y = y;
   const v = e.clientX - drag.lastX; drag.lastX = e.clientX;
   drag.tilt = clamp(drag.tilt*0.62 + v*0.34, -9, 9);
   carryTo(c);
-  deckEl.classList.toggle('hot', hit(deckEl, e.clientX, e.clientY));
+  const onDeck = hit(deckEl, e.clientX, e.clientY);
+  deckEl.classList.toggle('hot', onDeck);
+  $('#handbar').classList.toggle('hot', !onDeck && overHandAt(e.clientY));
 }
 function carryTo(c){
   const x = drag.x, y = drag.y;
   const carry = drag.pile || [c];
   carry.forEach((o,i)=>{
-    const el2 = nodes.get(o.id); if(!el2) return;
+    const el2 = $('#carry .card[data-id="'+o.id+'"]'); if(!el2) return;
     el2.style.transform = 'translate3d('+(x+i*0.6).toFixed(1)+'px,'+(y-i*0.6).toFixed(1)+'px,0) rotate('+((o.rot||0)+drag.tilt).toFixed(2)+'deg) scale(1.05)';
     el2.style.zIndex = 9000 + i;
   });
@@ -1382,26 +1438,27 @@ function onCardUp(e){
   unhookDrag();
   if(!c){ render(); return; }
   if(!d.started){
-    (d.pile || []).forEach(o=>{ const n2 = nodes.get(o.id); if(n2) n2.classList.remove('lifted'); });
-    if(d.pile || e.type === 'pointercancel'){ render(); return; }   // cancelled: the tray scrolled
+    if(d.pile || e.type === 'pointercancel'){ render(); return; }
     if(d.swiped){
-      if(performance.now() - d.t0 < FLICK_MS) rotate(c.id);
+      if(performance.now() - d.t0 < FLICK_MS) flip(c.id);
       else toast('Hold the card for a second, then drag it.');
       return;
     }
-    select(c.id); openZoom(c.id); return;
+    select(c.id);
+    const now = performance.now(), twice = lastTap.id === c.id && now - lastTap.t < TWICE_MS;
+    lastTap = {id: twice ? null : c.id, t: now};
+    if(!d.touch || twice) openZoom(c.id);
+    return;
   }
-  (d.pile || []).forEach(o=>{ const n2 = nodes.get(o.id); if(n2) n2.classList.remove('lifted'); });
-  el.classList.remove('lifted');
   deckEl.classList.remove('hot');
   const overDeck = hit(deckEl, e.clientX, e.clientY);
-  const overHand = e.clientY > d.trect.bottom;
+  const overHand = overHandAt(e.clientY);
   if(overDeck){ (d.pile || [c]).slice().reverse().forEach(o=>toDeck(o)); sfxClack(1.2); }
   else if(overHand){ (d.pile || [c]).forEach(o=>toHand(o)); sfxClack(.85); }
   else {
     const s = span();
-    c.fx = s.w ? d.x/s.w : 0;
-    c.fy = s.h ? d.y/s.h : 0;
+    c.fx = s.w ? clamp(d.x/s.w, 0, 1) : 0;
+    c.fy = s.h ? clamp(d.y/s.h, 0, 1) : 0;
     snapToPile(c, d.pile);
     const carry = d.pile || [c];
     carry.forEach(o=>{ o.fx = c.fx; o.fy = c.fy; o.rot = c.rot; o.z = ++nextZ;
@@ -1417,7 +1474,6 @@ deckEl.addEventListener('pointerdown', function(e){
   const d = listBy('deck');
   if(!d.length || drag) return;
   e.preventDefault();
-  const trect = table.getBoundingClientRect();
   const st = {x:e.clientX, y:e.clientY, moved:false, pid:e.pointerId};
   function cleanup(){
     deckEl.removeEventListener('pointermove', mv);
@@ -1439,9 +1495,9 @@ deckEl.addEventListener('pointerdown', function(e){
     reindex('deck');
     draw();
     const el = nodes.get(c.id); if(!el) return;
-    drag = {id:c.id, el, started:true, pid:ev.pointerId, trect, sx:st.x, sy:st.y,
+    drag = {id:c.id, el, started:true, pid:ev.pointerId, sx:st.x, sy:st.y,
             lastX:ev.clientX, tilt:0, touch:(ev.pointerType === 'touch'), wait:false, cx:ev.clientX, cy:ev.clientY, offX:metrics.cw/2, offY:metrics.ch/2, x:x, y:y, pile:null, holdT:0};
-    el.classList.add('lifted'); el.style.zIndex = 9000;
+    ghost(c); carryTo(c);
     sfxLift();
     try{ el.setPointerCapture(ev.pointerId); }catch(_){}
     window.addEventListener('pointermove', onCardMove);
@@ -1527,15 +1583,28 @@ function buildFilters(){
     const b = document.createElement('button');
     b.className = 'chip'; b.type='button';
     b.setAttribute('aria-pressed','false');
-    b.title = s.blurb;
+    b.setAttribute('aria-description', s.blurb);
     b.dataset.suit = k;
     b.innerHTML = '<span style="color:'+s.color+';display:flex">'+icon(k)+'</span>'+s.name;
     b.addEventListener('click', ()=>{
       if(filter.has(k)) filter.delete(k); else filter.add(k);
+      if(!matchMedia('(hover:hover)').matches) suitNote(filter.has(k) ? k : [...filter].pop());   // no hover on a phone: the tapped suit explains itself
       syncFilters(); render();
     });
+    b.addEventListener('pointerenter', e=>{ if(e.pointerType === 'mouse') suitNote(k); });
+    b.addEventListener('pointerleave', e=>{ if(e.pointerType === 'mouse') suitNote(null); });
+    b.addEventListener('focus', ()=>{ if(b.matches(':focus-visible')) suitNote(k); });
+    b.addEventListener('blur', ()=>{ if(matchMedia('(hover:hover)').matches) suitNote(null); });
     wrap.appendChild(b);
   });
+}
+function suitNote(k){
+  const n = $('#suitnote');
+  if(k){
+    n.innerHTML = '<b>' + SUITS[k].name + '</b>' + esc(SUITS[k].blurb);
+    n.style.setProperty('--nx', $('#filters').offsetLeft + 'px');
+  }
+  n.classList.toggle('on', !!k);
 }
 function syncFilters(){
   $('#filters').querySelectorAll('.chip').forEach(b=>{
@@ -1553,21 +1622,22 @@ function openZoom(id){
   const c = cards.get(id); if(!c) return;
   zoomId = id;
   const z = $('#zoom');
-  z.innerHTML = '<div class="zwrap">'
-    + '<div class="card' + (c.faceUp ? '' : ' down') + '">' + cardInner(c) + '</div>'
-    + '<div class="zctl">'
-      + '<button class="zbtn primary" data-act="flip" aria-label="Turn the card over">\u27F2<span>Turn over</span></button>'
-      + '<button class="zbtn" data-act="rotate" title="Turn the card 90\u00B0 on the table" aria-label="Rotate on the table">\u21BB</button>'
-      + '<button class="zbtn" data-act="deck" title="Send to the stock" aria-label="Send to the stock">\u25A4</button>'
-      + '<button class="zbtn" data-act="close" title="Close" aria-label="Close">\u2715</button>'
-    + '</div>'
-  + '</div>';
+  z.innerHTML = '<div class="card' + (c.faceUp ? '' : ' down') + '">' + cardInner(c) + '</div>';
   z.hidden = false;
-  openedAt = performance.now();
+  openedAt = performance.now(); openTap = 0;
   z.querySelectorAll('.face').forEach(f=>{
     const body = f.querySelector('.cbody'), b = document.createElement('button');
     b.type = 'button'; b.className = 'more'; b.setAttribute('aria-label', 'More below');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5"/></svg>';
+    const head = document.createElement('div'), ctl = document.createElement('div');
+    head.className = 'zhead'; ctl.className = 'zctl';
+    head.innerHTML = '<button type="button" class="zbtn zx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>';
+    head.appendChild(f.querySelector('.pips'));
+    f.prepend(head);
+    ctl.innerHTML = '<button type="button" class="zbtn" data-act="flip"><i>\u27F2</i><span>Turn over</span></button>'
+      + '<button type="button" class="zbtn" data-act="rotate" title="Turn the card 90\u00B0 on the table" aria-label="Turn 90 degrees on the table"><span>90\u00B0</span></button>'
+      + '<button type="button" class="zbtn" data-act="deck"><span>To stock</span></button>';
+    f.querySelector('.cfoot').appendChild(ctl);
     b.addEventListener('click', ()=> body.scrollBy({top:body.clientHeight*.8, behavior:'smooth'}));
     b.addEventListener('animationend', ()=> b.classList.remove('pulse'));
     body.addEventListener('scroll', syncMore, {passive:true});
@@ -1607,6 +1677,22 @@ $('#zoom').addEventListener('click', e=>{
   else if(act === 'close') closeZoom();
   else if(act === 'rotate'){ rotate(id); toast('Card turned 90\u00B0 on the table.'); }
   else if(act === 'deck'){ const c = cards.get(id); if(c){ toDeck(c); sfxClack(1.1); render(); queueLayout(); } closeZoom(); }
+});
+/* Touch, on the open card: a flick left or right turns it over, a double tap puts it back on the table. */
+let press = null, openTap = 0;
+$('#zoom').addEventListener('pointerdown', e=>{
+  press = e.pointerType === 'touch' && e.isPrimary && e.target.closest('.card') && !e.target.closest('button')
+    ? {x:e.clientX, y:e.clientY, t:performance.now()} : null;
+});
+$('#zoom').addEventListener('pointercancel', ()=>{ press = null; });
+$('#zoom').addEventListener('pointerup', e=>{
+  if(!press || !e.isPrimary) return;
+  const now = performance.now(), dx = e.clientX - press.x, dy = e.clientY - press.y, quick = now - press.t < FLICK_MS;
+  press = null;
+  if(quick && Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)*1.3){ openTap = 0; zoomFlip(); }
+  else if(quick && Math.hypot(dx, dy) <= HOLD_SLOP){
+    if(now - openTap < TWICE_MS) closeZoom(); else openTap = now;
+  }
 });
 $('#zoom').addEventListener('pointerdown', e=>{ if(e.target === $('#zoom') && performance.now() - openedAt >= 350) closeZoom(); });
 
@@ -1674,7 +1760,7 @@ window.addEventListener('pointerdown', function unlock(){
   buildFilters(); syncFilters();
   try{ if(localStorage.getItem('political-lessons.sound') === '0'){ soundOn = false; $('#bSound').setAttribute('aria-pressed','false'); $('#bSound').textContent='Muted'; } }catch(_){}
   try{
-    const seen = 'political-lessons.tips';
+    const seen = 'political-lessons.tips.2';      // new number, new gestures: shown again once
     if(matchMedia('(pointer:coarse)').matches && !localStorage.getItem(seen)) $('#tips').hidden = false;
     $('#tipsOk').addEventListener('click', ()=>{ $('#tips').hidden = true; try{ localStorage.setItem(seen, '1'); }catch(_){} });
   }catch(_){}
