@@ -1114,7 +1114,12 @@ function normalize(){
   for(const c of cards.values()) if(!c.n) c.n = ++max;
 }
 /* ============================ rendering ============================ */
-function keepEnd(t){ return /\s\S+\s\S+$/.test(t) ? t.replace(/\s(\S+)\s(\S+)$/, (m, a, b)=> a.length + b.length < 10 ? ' ' + a + '\u00A0' + b : m) : t; }      // no short word alone on a title's last line
+/* No short word alone on a title's last line: two tiny last words stay together, and so do a long title's last three. */
+function keepEnd(t){
+  const w = t.split(/\s+/), n = w.length, len = k=> w.slice(-k).join('').length;
+  const k = n > 2 && len(2) < 7 ? 2 : n > 5 && len(3) <= 12 ? 3 : 1;
+  return w.slice(0, n - k).concat(w.slice(-k).join('\u00A0')).join(' ');
+}
 function gaps(t){ return t.replace(/\n[ \t]*(?=\n)/g, '\n<span class="gap">\u200B</span>'); }      // marks the blank lines, for fitText()
 function cardInner(c){
   const list = suitsOf(c);
@@ -1171,6 +1176,9 @@ function removeNode(id){ const el = nodes.get(id); if(el){ el.remove(); nodes.de
 /* Text too long for its card stops at the last whole line that fits, with an ellipsis. Measured once per size. */
 function fitText(els){
   const stale = els.filter(([el, key])=> el.dataset.fit !== key), set = [];
+  stale.forEach(([el])=>{ el.querySelector('.ctitle').style.fontSize = ''; });
+  const wide = stale.map(([el])=> el.querySelector('.ctitle')).map(t=>[t, t.clientWidth/t.scrollWidth]);
+  wide.forEach(([t, k])=>{ if(k < 1) t.style.fontSize = (1.5*Math.max(.7, k*.975)).toFixed(3) + 'em'; });      // a hair too wide: a hair smaller
   for(const [el, key] of stale){
     for(const p of el.querySelectorAll('.clesson,.bbody')){
       const room = p.parentElement.clientHeight - p.offsetTop, line = parseFloat(getComputedStyle(p).lineHeight);
