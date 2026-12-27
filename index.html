@@ -180,7 +180,7 @@ body.boardon #felt>canvas{display:none}
 @keyframes settle{from{scale:1.03}to{scale:1}}
 .card.turning{transition:transform .26s cubic-bezier(.2,.9,.3,1.15)}
 /* A finger resting on a card: it swells until it comes loose and can be dragged. */
-.card.arming .flip{scale:1.07;transition:scale .8s ease-in .2s}
+.card.arming .flip{scale:1.07;transition:scale .45s ease-out .08s}
 .card.lifted{
   cursor:grabbing;
   --shade:0 20px 30px rgba(0,0,0,.5);
@@ -537,7 +537,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brass)}
     <div id="tips" hidden>
       <p><b>Double-tap</b> a card to open it, and again to close it.</p>
       <p><b>Flick</b> it to turn it over.</p>
-      <p><b>Hold</b> it for a second, then drag it anywhere.</p>
+      <p><b>Hold</b> it for a moment, then drag it anywhere.</p>
       <button class="btn primary" id="tipsOk" type="button">Got it</button>
     </div>
     <div class="empty" id="emptyState" hidden>
@@ -1289,7 +1289,7 @@ function rotate(id){
    Mouse: press and move drags at once; a click opens.
    Touch, on the table: a double tap opens, a flick turns the card over, a hold lifts it so it can be dragged.
    Touch, in the hand: a double tap opens, a pull upward plays the card. */
-const HOLD_MS = 1000;        // finger rest before a card comes loose
+const HOLD_MS = 550;         // finger rest before a card comes loose
 const HOLD_PILE_MS = 800;    // resting this much longer takes the whole pile
 const HOLD_SLOP = 10;        // px a resting finger may wander
 const FLICK_MS = 600;        // a swipe slower than this was meant as a drag
@@ -1441,7 +1441,7 @@ function onCardUp(e){
     if(d.pile || e.type === 'pointercancel'){ render(); return; }
     if(d.swiped){
       if(performance.now() - d.t0 < FLICK_MS) flip(c.id);
-      else toast('Hold the card for a second, then drag it.');
+      else toast('Hold the card for a moment, then drag it.');
       return;
     }
     select(c.id);
